@@ -1,0 +1,296 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,graphicx,booktabs,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathcal N}
+\newcommand{\Hh}{\mathcal H}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\title{The Compactness Boundary of Predictive World Models\\[3pt]
+\large Universal linear accessibility, action certificates, and sharp supervision limits}
+\author{Independent research draft; second-pass extension}
+\date{25 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A predictive representation need not identify physical coordinates, even with Gaussian marginals and invertible encoders. Rather than another sufficient spectral-gap condition for a particular model, we ask when a \emph{single finite feature dictionary} can linearly recover the coordinates of every admissible predictive world. For arbitrary stationary controlled transition operators, we establish an essential-spectrum boundary for this property in the whitened-frame class, including the delicate boundary case, and an exact compact-operator capacity formula for mutually orthogonal predictive frames. Finite $\chi^2$ dependence bounds the number of mutually orthogonal, low-loss worlds. For compact controlled kernels with shared known conditional-mean matrices, a nonempty-word matrix identity yields a finite dictionary recovering all compatible latent coordinates exactly, including when every individual action matrix is singular. A broader vector-valued certificate only requires that the stacked action matrices have full column rank. A closed-range argument gives a residual-to-recovery bound. Conversely, an everywhere-positive smooth action-dependent transition can retain infinitely many statistically identical, mutually orthogonal Gaussian coordinate systems; these physical coordinates have zero conditional-mean predictability even though radial quantities are predictive. In the planar rotation-reset example we classify the whole smooth gauge group, show that one known radial scaling intervention removes its nonlinear part, and derive the exact deterministic minimax coordinate reconstruction risk with finitely many exact supervised anchors under a common weighted-radius Lipschitz bound. These results concern population identifiability and information limits, not guarantees about practical neural training or all JEPA architectures. The mathematical tools themselves are classical; the proposed contributions are their predictive-world-model synthesis and the explicit constructions.
+\end{abstract}
+
+\section{Why another identifiability question?}
+A joint-embedding predictive architecture (JEPA) learns an encoding of a target that can be predicted from an encoded context \cite{lecun,ijepa}. A first research draft established a phase criterion in a stationary Gaussian random-persistence family, and a countable construction of mutually uncorrelated Gaussian gauges for a stochastic reset process. The closest earlier literature includes the positive identifiability guarantees of Klindt, LeCun and Balestriero \cite{klindt}, controlled-model spectral separation \cite{zhang}, and generalization and planning \cite{cui}. Another closely overlapping ICLR 2027 submission, \emph{Temporal Action Structure Controls Representation Identifiability in Predictive World Models}, reports a phase transition for spectral predictive margins and an exact Gaussianization counterexample. Its full text remains unavailable through the public reader \cite{close}; priority for the initial phase-transition idea is not asserted.
+
+We now distinguish three mathematically different questions:
+\begin{enumerate}
+\item Can a finite feature space linearly approximate \emph{all} target-coordinate systems that have a specified amount of predictive energy?
+\item When does a calibrated family of linear action-conditioned means permit \emph{exact} common linear recovery, despite the lack of a unique physical coordinate convention?
+\item What additional observations or interventions eliminate a concrete infinite gauge family, and how many labels are information-theoretically necessary under a stated complexity constraint?
+\end{enumerate}
+These questions do not require a fixed encoder architecture or the specific scalar Gaussian transition of the first draft. We use population controlled kernels, standard Hilbert-space spectral theory, and explicit Gaussian gauges.
+
+\section{General setting and the exact essential-spectrum boundary}
+Let $\mu$ be a probability measure on the observation space and $\Hh=L^2_0(\mu;\R)$ a separable infinite-dimensional centered Hilbert space. For each of a finite collection of actions $a$, assume a stationary Markov kernel $K_a$ with invariant measure $\mu$ and conditional expectation operator
+\[
+ (P_a f)(x)=\E[f(O')\mid O=x,\operatorname{do}(a)].
+\]
+Each $P_a$ maps $\Hh$ to itself and is a contraction by Jensen's inequality and stationarity. Fixed action choices are interventions, not a condition on an arbitrary behavior-policy mixture. Let $w_a>0$, $\sum_a w_a=1$, and define $Tf=(\sqrt{w_a}P_a f)_a$ into the Hilbert direct sum. Define the positive self-adjoint contraction $B=T^*T=\sum_a w_aP_a^*P_a$.
+
+A centered whitened coordinate map $h=(h_1,\ldots,h_d)$ is an orthonormal $d$-frame in $\Hh$. Define
+\begin{equation}
+ \mathcal E(h)=\frac1d\sum_{i=1}^d\|Th_i\|^2
+ =\frac1d\sum_i\langle h_i,Bh_i\rangle, \qquad
+ \mathcal R_V(h)=\frac1d\sum_i\|\Pi_Vh_i\|^2,
+ \label{eq:energy}
+\end{equation}
+where $V$ is a finite-dimensional dictionary span and $\Pi_V$ its orthogonal projection. The latter is the normalized variance recovered by separate best linear predictions from a basis of $V$; it is a linear-readout $R^2$, not a measure of nonlinear recoverability.
+
+For squared-error action-conditioned prediction, let $\mathcal L(h)$ be its optimal representation-level mean squared error (separate measurable heads). Conditioning on $h(O)$ cannot improve on conditioning on $O$, and so
+\begin{equation}
+ \mathcal L(h)\ge d\big(1-\mathcal E(h)\big).
+ \label{eq:risk}
+\end{equation}
+Equality holds when $h$ is invertible almost surely: the Bayes predictor is $\E[h(O')\mid O,a]$. Thus any representation whose risk is at most $d(1-\alpha)$ has $\mathcal E(h)\ge\alpha$, but the reverse need not hold for a noninjective representation. We make this direction explicit rather than conflating full-state and encoded-state prediction.
+
+Let $M=\|B\|$ and let $b=\sup\sigma_{\rm ess}(B)$ denote its upper essential spectral edge, equivalently
+\[
+ b=\inf\{t\ge0:\dim\operatorname{ran}\mathbf 1_{(t,\infty)}(B)<\infty\}.
+\]
+All assertions below concern the nonempty class $\mathcal F_{d,\alpha}$ of whitened $d$-frames with $\mathcal E\ge\alpha$, $0<\alpha\le M$.
+
+\begin{theorem}[Uniform linear accessibility: an exact boundary]\label{thm:ess}
+There exists a finite-dimensional $V$ such that
+\[
+ \inf_{h\in\mathcal F_{d,\alpha}}\mathcal R_V(h)>0
+\]
+in exactly the following cases:
+\begin{enumerate}
+\item $\alpha>b$. For any $b<\tau<\alpha$, the spectral dictionary $V=\operatorname{ran}\mathbf 1_{(\tau,\infty)}(B)$ is finite and
+\begin{equation}
+ \mathcal R_V(h)\ge\frac{\alpha-\tau}{M-\tau}.\label{eq:access}
+\end{equation}
+\item $\alpha=b=M$ and $\ker(B-MI)$ is finite-dimensional (of dimension at least $d$ by nonemptiness). Its basis yields $\mathcal R_V(h)=1$.
+\end{enumerate}
+For $\alpha<b$, or $\alpha=b<M$, every finite dictionary has worst-case readout zero; at $\alpha=b=M$ the same holds if the top eigenspace is infinite-dimensional.
+\end{theorem}
+\begin{proof}
+For $\alpha>b$ the spectral subspace above $\tau$ is finite-dimensional. For unit $f$, the spectral decomposition gives $\langle f,Bf\rangle\le M\|\Pi_Vf\|^2+\tau(1-\|\Pi_Vf\|^2)$. Sum over a frame and rearrange to obtain \eqref{eq:access}.
+
+If $\alpha<b$, the spectral subspace above $\alpha$ is infinite-dimensional and intersects any finite $V^\perp$ in an infinite-dimensional subspace. An orthonormal frame chosen there has adequate energy and $\mathcal R_V=0$.
+
+For $\alpha=b<M$, choose a unit vector $u$ with $\langle u,Bu\rangle\ge\alpha+\gamma$ for some $\gamma>0$. For arbitrary small $\delta>0$, the spectral subspace above $\alpha-\delta$ is infinite-dimensional. Choose orthonormal $e_1,\ldots,e_d$ therein and orthogonal to $V$, $u$, and $Bu$. Put $h_i=e_i$ for $i>1$ and
+\[
+ h_1=\sqrt{t}\,u+\sqrt{1-t}\,e_1,\quad t=\frac{d\delta}{\gamma+\delta}.
+\]
+For sufficiently small $\delta$, $t\le1$. The frame is orthonormal, its first cross term vanishes, and its total energy is at least $d(\alpha-\delta)+t(\gamma+\delta)=d\alpha$. Meanwhile $\mathcal R_V(h)\le t/d\to0$. This proof does not assume the essential edge is an eigenvalue.
+
+Finally, if $\alpha=M$, each coordinate must attain the maximum Rayleigh quotient because all are at most $M$. Positivity of $MI-B$ implies $Bh_i=Mh_i$. The finite and infinite eigenspace alternatives give the claim.
+\end{proof}
+
+\paragraph{Scope.} This exact converse is for arbitrary whitened frames and full-observation predictability. It is not automatically a converse for hard Gaussian-marginal encoders or an arbitrary architectural family; those could restrict the frame set substantially. The positive dictionary guarantee applies to every low-loss Gaussian embedding as a subset. The rotation-reset process below realizes the infinite-edge obstruction with genuinely Gaussian, invertible and globally Bayes-optimal embeddings. The theorem is an information-limit statement, assuming access to the true population operators, not a finite-sample algorithm.
+
+\begin{theorem}[Finite predictive capacity]\label{thm:capacity}
+If $B$ is compact with eigenvalues $\lambda_1\ge\lambda_2\ge\cdots\ge0$ (including zeros as necessary), then $N$ mutually orthogonal $d$-frames in $\mathcal F_{d,\alpha}$ exist if and only if
+\begin{equation}
+ \sum_{i=1}^{Nd}\lambda_i\ge Nd\alpha.\label{eq:capacity}
+\end{equation}
+If every $K_a$ has a density $k_a(x,y)$ relative to its stationary marginal in the second argument and $k_a-1\in L^2(\mu\otimes\mu)$, then
+\begin{equation}
+ Nd\alpha\le\|T\|_{\rm HS}^2
+ =\sum_a w_a\chi^2\big(\mathop{\rm law}(O,O'\mid\operatorname{do}(a))\,\Vert\,\mu\otimes\mu\big).
+ \label{eq:chi}
+\end{equation}
+In particular an infinite family of mutually orthogonal low-loss coordinate systems with $\mathcal L\le d(1-\alpha)$, $\alpha>0$, is impossible under finite weighted $\chi^2$ dependence.
+\end{theorem}
+\begin{proof}
+Mutual orthogonality turns the $N$ frames into an orthonormal set of $Nd$ vectors. Summing their energies and applying the Ky Fan variational principle gives necessity. For sufficiency, take a top $Nd$-dimensional eigen-subspace. Its average diagonal of $B$ is $\bar\lambda\ge\alpha$. An orthonormal basis with all Rayleigh quotients equal to $\bar\lambda$ exists: choose a unit vector attaining the average by continuously mixing a minimum and maximum eigenvector of the compressed operator; its orthogonal complement has the same average. Repeat by induction. Partition that basis into successive blocks of $d$. This proves the equivalence in the whitened full-state class.
+
+On the centered space the integral operator kernel is $k_a-1$. Its Hilbert--Schmidt norm squared equals the integral of $(k_a-1)^2$, which is precisely the indicated Pearson divergence. Thus $T$ is Hilbert--Schmidt and $B$ is positive trace class. Sum the orthogonal-set energies, or bound the Ky Fan sum by $\operatorname{tr} B$. The low-loss implication follows from \eqref{eq:risk}.
+\end{proof}
+This connects an observable statistical quantity to a bound on the number of mutually linearly orthogonal good predictive representations. A positive smooth conditional density alone does not imply finite $\chi^2$ divergence, and we do not claim otherwise. The classical dependence spectrum and Hilbert--Schmidt/trace identities are established tools \cite{calmon}; the proposed contribution is the accessibility and capacity formulation, not the spectral machinery.
+
+\section{Action-algebra certificates: exact recovery without a spectral gap between features}
+Suppose all compatible latent coordinate maps under consideration are centered and whitened and satisfy shared known conditional mean matrices $M_a\in\R^{d\times d}$,
+\[
+ P_a h=M_a h.
+\]
+The matrices are physical calibration assumptions, not automatically inferred from an arbitrary JEPA head. Assume $P_a$ compact on $\Hh$ for each action used below (finite $\chi^2$ is a sufficient condition). For a nonempty action word $v=(a_1,\ldots,a_k)$ define $P_v=P_{a_1}\cdots P_{a_k}$ and $M_v=M_{a_k}\cdots M_{a_1}$. The reversal is necessary because operators act componentwise on vector-valued observables. A \emph{certificate} is a finite set of real coefficients $c_v$ such that
+\begin{equation}
+ \sum_{v\ne\emptyset}c_v M_v=I_d.
+ \label{eq:cert}
+\end{equation}
+Equivalently the nonunital matrix algebra generated by the action matrices contains the identity. Existence can be determined by finite-dimensional span closure on $d\times d$ matrices. The same coefficient identity is invariant under simultaneous similarity of all action matrices, so exact shared matrix values are unnecessary if the polynomial identity itself is calibrated. One invertible $M_a$ suffices by Cayley--Hamilton, but individual actions need not be invertible.
+
+\begin{theorem}[Common exact dictionary and stability]\label{thm:alg}
+Given \eqref{eq:cert}, define the compact observable operator $C=\sum_v c_v P_v$. Then $W=\ker(I-C)$ is finite-dimensional and contains every scalar coordinate of every compatible $h$. A basis of $W$ gives \emph{100\% optimal affine readout} of all such physical coordinates at once. If $C$ is Hilbert--Schmidt then $\dim W\le\|C\|_{\rm HS}^2$.
+
+Furthermore, assume $\|M_a\|_{\rm op}\le1$ and any whitened map satisfies $\|P_a h-M_a h\|_{L^2(\mu;\R^d)}\le\epsilon_a$. Set
+\[
+ \epsilon_* =\sum_v |c_v|\sum_{a\text{ in }v}\epsilon_a,
+ \qquad
+ \sigma=\inf_{f\in W^\perp,\|f\|=1}\|(I-C)f\|.
+\]
+Then $\sigma>0$ (if $W^\perp$ is nonzero) and
+\begin{equation}
+ 1-\mathcal R_W(h)\le\frac{\epsilon_*^2}{d\sigma^2}.
+ \label{eq:resid}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Each nonempty operator word is compact; their finite sum is compact. Iteration of the exact equations and \eqref{eq:cert} give $Ch=h$. If $W$ were infinite-dimensional, a sequence of orthonormal elements of $W$ would be fixed by $C$, contradicting compactness. For an orthonormal basis of $W$, summing the squared norms of $Cf=f$ gives the Hilbert--Schmidt dimension bound.
+
+For approximate equations, induct on word length: applying a contraction $P_a$ and multiplication by a matrix of norm at most one gives $\|P_vh-M_vh\|\le\sum_{a\in v}\epsilon_a$. Equation \eqref{eq:cert} then produces $\|(I-C)h\|\le\epsilon_*$. To prove $\sigma>0$, suppose otherwise. Choose unit $f_n\in W^\perp$ with $(I-C)f_n\to0$. Compactness provides a subsequence of $Cf_n$ converging in norm; thus $f_n=Cf_n+o(1)$ converges to a unit $f\in W^\perp$ satisfying $Cf=f$, a contradiction. For each coordinate, $(I-C)h_i=(I-C)(I-\Pi_W)h_i$; apply the bound $\sigma$ and sum squares. If $W^\perp=\{0\}$ the exact readout assertion is immediate.
+\end{proof}
+
+In an infinite-dimensional centered space the exact certificate conclusion is a finite universal dictionary, not necessarily a unique $d$-dimensional coordinate system. It also does not identify which readout is physically correct without calibration. Common invariant subspaces are classical Koopman-control objects \cite{brunton,haseli}; the proposed use is a nonunital action certificate and compactness argument for simultaneous finite-dimensional recovery across compatible latent worlds, with a population residual bound.
+
+\paragraph{Concrete case where both individual actions fail to be invertible.}
+Let $X\in\R^2$ be standard normal and action 1 update $X_1'=rX_1+\sqrt{1-r^2}\xi_1$, $X_2'=\xi_2$, with action 2 exchanging the roles of the coordinates, $0<r<1$. Then
+\[
+ M_1=r\operatorname{diag}(1,0),\quad
+ M_2=r\operatorname{diag}(0,1),\quad
+ (M_1+M_2)/r=I.
+\]
+Both kernels are Hilbert--Schmidt on centered $L^2(\gamma_2)$. Their Hermite eigenvalues are $r^m$ on the univariate degree-$m$ chaos of the retained coordinate and zero on all other nonconstant chaos. Thus $C=(P_1+P_2)/r$ has $W=\operatorname{span}(x_1,x_2)$, $\sigma=1-r$, and $\|C\|_{\rm HS}^2=2/(1-r^2)$. The certificate recovers the linear coordinate space although neither action alone has an invertible mean. This directly instantiates the result and all constants, rather than assuming a latent space of sufficient dimension.
+
+\begin{proposition}[Collective excitation without a scalar-word identity]\label{prop:stack}
+A still broader sufficient condition, when the $M_a$ are known, is
+\[
+ G=\sum_a M_a^\top M_a\succ0 .
+\]
+Assume the same compactness hypotheses. Define $L_a=G^{-1}M_a^\top$ and the compact vector-valued operator $\mathcal C:H^d\to H^d$ by $\mathcal C f=\sum_a L_a P_a f$ (where $H=\Hh$). Let $U=\ker(I-\mathcal C)$ and $V$ be the span of all scalar coordinates of any basis of $U$. Then $\dim V\le d\dim U<\infty$ and all compatible latent coordinates are in $V$. If the kernels are Hilbert--Schmidt,
+\[
+ \dim V\le d\|\mathcal C\|_{\rm HS}^2
+ \le d\left(\sum_a\|L_a\|_F\|P_a\|_{\rm HS}\right)^2.
+\]
+With approximate equations as above let $\sigma_U>0$ be the lower bound of $I-\mathcal C$ on $U^\perp$ (when nonzero). Then
+\[
+ 1-\mathcal R_V(h)\le
+ \frac{\sum_a\epsilon_a^2}{d\,\sigma_U^2\lambda_{\min}(G)}.
+\]
+This certificate need not follow from a scalar-word identity.
+\end{proposition}
+\begin{proof}
+The stacked matrices have full column rank and $\sum_a L_a M_a=I$. Thus $\mathcal C h=h$ for exact coordinates. A finite linear combination of tensor-products of finite matrices and compact operators is compact; its fixed space is finite-dimensional by the same orthonormal-sequence argument. A basis of that space has at most $d\dim U$ scalar component functions, proving the common dictionary assertion. Tensor-product Hilbert--Schmidt norms and the triangle inequality give the stated dimension estimate. In the approximate case, write $(I-\mathcal C)h=-\sum_a L_a(P_a h-M_a h)$; the norm of the stacked left inverse $G^{-1}[M_a^\top]_a$ equals $1/\sqrt{\lambda_{\min}(G)}$. The closed-range proof from Theorem~\ref{thm:alg} gives $\|h-\Pi_Uh\|^2\le(\sum_a\epsilon_a^2)/(\sigma_U^2\lambda_{\min}(G))$. Every scalar coordinate of $\Pi_U h$ lies in $V$, so best separate projections onto $V$ have no greater total error.
+\end{proof}
+For instance take $M_1=r\left(\begin{smallmatrix}1&0\\0&0\end{smallmatrix}\right)$ and $M_2=r\left(\begin{smallmatrix}0&1\\0&0\end{smallmatrix}\right)$, $0<r<1$, in stationary controlled Gaussian kernels $X'=M_aX+(I-M_aM_a^\top)^{1/2}\xi$. Both have nonsingular noise and compact conditional operators (the rank-one correlation operator has Hermite singular values $r^m$, $m\ge1$). The nonempty matrix-word span has second row zero, so it cannot contain $I$. Yet $G=r^2 I$ and the vector certificate recovers a finite common dictionary. This illustrates the difference between individually singular actions, scalar algebraic closure, and collectively exciting controlled means. We do not assert necessity of $G\succ0$ for arbitrary kernel families.
+
+\section{Exact ambiguity in a smooth, action-dependent world}
+We build an everywhere-positive smooth conditional density with nontrivial actions and still an infinite gauge group. This removes the discrete reset atom limitation of the earlier exact observational-equivalence construction, but does \emph{not} preserve its strongly predictive coordinate means (Theorem~\ref{thm:capacity} explains why).
+
+Let $d=2$, $\mu=\gamma_2$, $u(x)=\|x\|^2/2$, and $\psi(x)=2e^{-u(x)}-1$. A standard Gaussian yields $u\sim\operatorname{Exp}(1)$, so $\E\psi=0$, $\E\psi^2=1/3$. For scalar action $a\in[-a_0,a_0]$, $0<a_0<1$, use
+\begin{equation}
+ K_a(x,dy)=[1+a\psi(x)\psi(y)]\gamma_2(dy).
+ \label{eq:smooth}
+\end{equation}
+
+\begin{proposition}[Smooth controlled worlds with infinite statistical ambiguity]
+The kernels \eqref{eq:smooth} have positive smooth densities and invariant standard Gaussian marginals. They depend nontrivially on the action: $\E[\psi(X')\mid X=x,a]=a\psi(x)/3$, and for distinct $a,b$ their conditional total variation is $|a-b||\psi(x)|/4$. For each integer $j\ge0$, let
+\[
+ h_j(x)=\operatorname{Rot}(2\pi jF_2(u(x)))x,
+ \qquad F_2(u)=1-(1+u)e^{-u}.
+\]
+These are smooth invertible Gaussian-preserving maps with mutually orthogonal coordinates across distinct $j$. For any adaptive action policy on observation histories the latent worlds $Z=h_j(X), O=h_j^{-1}(Z)$ have identical observation laws for all $j$, including with known kernels. Consequently any finite representation has worst-case best linear $R^2=0$ across those worlds.
+
+Nonetheless every such physical gauge has zero conditional-mean predictability. A measurable invertible Gaussian embedding instead obtains a strictly better population JEPA prediction score whenever an action with $a\ne0$ has positive weight.
+\end{proposition}
+\begin{proof}
+The bracket in \eqref{eq:smooth} is at least $1-a_0>0$; integration against $y$ normalizes it, and integration against $x$ proves stationarity. The moment normalization, $\E|\psi|=1/2$, and direct integration give the conditional mean of $\psi$ and total variation. All gauges preserve the Gaussian law and radius; hence $K_a(h_j(x),h_j(B))=K_a(x,B)$ for any Borel set $B$ by change of variables. This implies exact controlled observation equivalence by induction on a policy-dependent history. The calculation
+\[
+ \E[h_i(X)h_j(X)^\top]=
+ \int_0^\infty ue^{-u}\operatorname{Rot}(2\pi(i-j)F_2(u))\,du
+\]
+equals zero for $i\ne j$ and $I_2$ otherwise. Bessel's inequality gives $\sum_{j=0}^{N-1}\mathcal R_V(h_j)\le\dim V/2$, proving zero worst-case recovery. No Gaussian gauge here destroys information.
+
+On the centered space $P_a f=a\psi\langle\psi,f\rangle$. For each $h_j$ the angle is uniform conditionally on the radius, so both coordinate inner products with $\psi$ vanish and their prediction risk is exactly $2$. In contrast, use
+\[
+ h_{\rm rad}(x)=\big(\Phi^{-1}(1-e^{-u(x)}),\,\Phi^{-1}(\theta(x)/(2\pi))\big)
+\]
+with polar angle $\theta\in[0,2\pi)$ on the full-measure set away from the origin and the branch cut; $\Phi$ is the standard normal CDF. This sends independent radial and angular uniforms to independent Gaussians and is invertible almost surely. Its first coordinate $z_1$ satisfies $\psi=1-2\Phi(z_1)$, so
+\[
+ \langle\psi,z_1\rangle=-2\E[Z\Phi(Z)]=-1/\sqrt\pi
+\]
+by Gaussian integration by parts. The second coordinate is independent of $\psi$. Therefore the optimized prediction risk for action $a$ is $2-a^2/(3\pi)$, strictly smaller if $a\ne0$. Finally $\chi^2=a^2/9<\infty$. The infinite physical gauge ambiguity does not contradict Theorem~\ref{thm:capacity}, because it has no positive coordinate predictive energy.
+\end{proof}
+
+The action in \eqref{eq:smooth} really changes the observation law, but its effect lies in a radius invariant. This is not a claim that arbitrary interventions fail; interventions that alter the relevant symmetries can resolve them. In particular this example should not be confused with the rotation-reset model, whose transition has atoms and whose gauges are all positively predictable.
+
+\section{How to break the planar gauge: one intervention or exact supervision}
+In the rotation-reset process of the first draft,
+\[
+ K_\alpha(x,dy)=r\delta_{\operatorname{Rot}(\alpha)x}(dy)+(1-r)\gamma_2(dy),
+ \quad 0<r<1.
+\]
+Here every $h_j$ above has risk $2(1-r^{2k})$ for horizon $k$ under the same linear rotated head, because the centered transition acts as $r$ times the rotation operator. Thus $B=r^2I$ for one-step action-averaged energy and the essential-spectrum obstruction in Theorem~\ref{thm:ess} is attained with exact Gaussian gauges and a nonzero predictive signal.
+
+\begin{theorem}[Classification and a one-action symmetry breaker]
+Among smooth diffeomorphisms $h:\R^2\to\R^2$ preserving $\gamma_2$, the transformations preserving each rotation-reset kernel are exactly the smooth radial twists
+\[
+ h(r_0,\theta)=(r_0,\theta+\varphi(r_0)),\quad r_0=\|x\|,
+\]
+where smoothness is interpreted as smooth extension in Cartesian coordinates at the origin. A single rotation by an irrational multiple of $2\pi$ suffices instead of the full rotation family. If the intervention set additionally includes one known deterministic scaling $x\mapsto cx$, $c>0$, $c\ne1$, the common gauge group collapses to constant planar rotations. Without a radius-changing or other symmetry-breaking intervention, rotation-reset observations alone do not eliminate nonlinear twists.
+\end{theorem}
+\begin{proof}
+Kernel preservation and Gaussian marginal preservation require that the atom at $\operatorname{Rot}(\alpha)x$ maps to the sole corresponding atom at $\operatorname{Rot}(\alpha)h(x)$. Thus $h$ commutes with the rotations almost surely (and everywhere by smoothness). One irrational rotation generates a dense subgroup; continuity extends the relation to every angle. In particular $h(0)=0$ and for $r_0>0$ equivariance implies $h(r_0,\theta)=(s(r_0),\theta+\varphi(r_0))$. Invertibility forces the continuous radial map to be a bijection of $[0,\infty)$ onto itself, hence strictly increasing. Its radius distribution must agree with the Gaussian radial law, whose CDF is strictly increasing, implying $s(r_0)=r_0$. Conversely every such twist is Gaussian-preserving and commutes with the atoms and fresh draw, so preserves the kernels.
+
+Commutation with $x\mapsto cx$ requires the angle factor $q(r_0)=e^{i\varphi(r_0)}$ to obey $q(cr_0)=q(r_0)$. Differentiability at zero gives a radius-independent limit of $q(r_0)$ as $r_0\to0$ along a fixed ray, since $h(r_0,0)/r_0$ converges. Iterate $c$ when $c<1$, or $1/c$ when $c>1$, to conclude that $q$ is constant. A radius-changing action need not preserve $\gamma_2$; this conclusion uses its controlled transition law, not the stationary-kernel energy calculation. It is an identification-up-to-rotation result in this specific model and smooth gauge class.
+\end{proof}
+
+We next quantify supervised reconstruction rather than merely assert that anchors can help. The coordinate labels below are exact point queries of physical state, with unlimited unlabeled data already supplied. The unknown physical map is a twist $h_\theta(x)=\operatorname{Rot}(\theta(v(x)))x$ with $v=F_2(u)\in[0,1)$, and a real Lipschitz lift $\theta:[0,1]\to\R$, $\operatorname{Lip}(\theta)\le L$. There is no bound on its additive constant. A common Lipschitz bound on this weighted radius implies a common Euclidean bi-Lipschitz bound $1+8L/e^2$: indeed $r_0 |\mathrm d\theta/\mathrm dr_0|\le 2L u^2e^{-u}\le8L/e^2$. The same bound holds for the inverse. This class is narrower than all Euclidean bi-Lipschitz twists.
+
+\begin{theorem}[Sharp minimax anchor reconstruction]\label{thm:anchor}
+Given $n\ge1$ exact point queries at nonzero observed radii, arbitrary deterministic adaptive selection, and any measurable reconstruction $\widehat h(x)\in\R^2$, the minimax normalized squared coordinate error $\frac12\E_{\gamma_2}\|\widehat h(X)-h_\theta(X)\|^2$ over the stated Lipschitz twist class is exactly
+\begin{equation}
+ \mathcal M(n,L)=
+ \begin{cases}
+ 0,&L=0,\\[2pt]
+ \displaystyle\frac12-\frac{n}{2L}\sin(L/n), &0<L\le\pi n,\\[4pt]
+ \displaystyle1-\frac{\pi n}{2L}, &L>\pi n.
+ \end{cases}\label{eq:minimax}
+\end{equation}
+It is attained by choosing anchor radii through the equally spaced midpoints $v_j=(2j-1)/(2n)$; adaptivity does not improve the worst case. For fixed $L$ and large $n$, $\mathcal M(n,L)=L^2/(12n^2)+O(L^4/n^4)$. If the reconstruction itself must be a radius-preserving twist, the exact minimax error for $0\le L\le\pi n$ is $2-4n\sin(L/(2n))/L$ with its continuous value zero at $L=0$.
+\end{theorem}
+\begin{proof}
+A nonzero point label determines the unit complex phase $e^{i\theta(v_j)}$, not its real lift, but all the loss bounds use phases only. For a test radius $v$, let $s$ be its nearest query location and $\tau=\min(L|v-s|,\pi/2)$. When $L|v-s|\le\pi/2$, all admissible unit phases lie in a known arc of half-angle at most $\tau$. Its enclosing disk of minimal radius is centered at $\cos\tau$ times the known phase, with radius $\sin\tau$. For larger distances use the center zero, covering the whole circle with radius one. Thus predicting the corresponding shrunken rotated coordinate has normalized squared error at most $g(|v-s|)=\sin^2(\min(L|v-s|,\pi/2))$ pointwise in weighted radial risk. Indeed $\frac12\E\|X\|^2 f(v(X))=\int_0^\infty ue^{-u} f(F_2(u))du=\int_0^1 f(v)dv$, giving the uniform weighted radius. Equally spaced midpoint anchors yield $2n\int_0^{1/(2n)}g(t)dt$; evaluating the integral gives \eqref{eq:minimax}. If $L=0$, one point gives the constant rotation exactly.
+
+For a matching lower bound, fix any deterministic adaptive procedure and supply labels from the identity twist. Let $S$ be the resulting set of query radii in the $v$ coordinate. The two hidden phases
+\[
+ \theta_\pm(v)=\pm\min(L\operatorname{dist}(v,S),\pi/2)
+\]
+are $L$-Lipschitz and agree with the identity at every anchor, so they generate exactly the same entire query transcript. For any reconstructed point, averaging its squared distance to the two candidate rotated points is bounded below by the variance of that two-point distribution, namely $\|x\|^2\sin^2(\min(L\operatorname{dist}(v,S),\pi/2))$. Thus the worse of the two risks is at least $\int_0^1 g(\operatorname{dist}(v,S))dv$. Sort the query points. The exterior endpoint gaps and twice the half-gaps between consecutive query points form at most $2n$ nonnegative lengths totaling one (pad with zeros if necessary). The integrated loss is the sum of $G(l)=\int_0^l g(t)dt$ over these lengths. Because $g$ is nondecreasing, $G$ is convex. Jensen gives a lower bound of $2n G(1/(2n))$, attained by midpoint anchors. The same proof applies to the limiting smooth class: extend the capped distance function Lipschitzly to the line, convolve with a nonnegative smooth mollifier of radius $\epsilon$, subtract $L\epsilon$ and apply a smooth one-Lipschitz positive-part approximation vanishing on nonpositive inputs. This yields smooth functions of Lipschitz constant at most $L$, zero at $S$ and converging uniformly from below. Their twists extend smoothly at the origin via $F_2(\|x\|^2/2)$.
+
+If the estimator must preserve radius, in the range $L\le\pi n$ the midpoint anchors make the nearest-anchor phase worst-case squared chord loss $2(1-\cos(Lt))$. The average of the two lower-bound phase risks over any unit-circle estimator is at least $2(1-\cos\tau)$ since $\cos\tau\ge0$; integrate and apply the same convexity argument. This establishes the additional formula in its stated range. We do not assert that deterministic minimax lower bounds also hold against the most general randomized adaptive algorithms.
+\end{proof}
+
+This exact bound bridges an unlimited-gauge no-go and a finite-supervision repair in a known gauge class. It is related to classical optimal recovery of Lipschitz functions from point samples \cite{lipschitz}; the weighted radial transformation and circular-coordinate risk, not the generic grid principle, are the specific features of the result. The reconstruction metric is stronger than merely existence of a suitable linear readout, and it does not claim optimal label complexity for general nonlinear latent dynamics.
+
+\section{Numerical checks and limits}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{extension_checks.pdf}
+\caption{Deterministic checks. (a) Closed-form anchor risk for different phase-Lipschitz constants. (b) The ratio of the smooth radial transition density to its product stationary density, for action $a=0.8$. (c) Finite truncations of the essential-edge construction preserve predictive energy while the projection onto the strong direction tends to zero. The figures verify explicit mathematical examples, not neural-network training.}
+\end{figure}
+The provided Python script checks the piecewise analytic anchor risk against quadrature for 25 $(L,n)$ combinations and compares 50 random layouts at each combination. It checks the radial kernel moments and Gaussianized-radius correlation, verifies the two-singular-action certificate in a finite Hermite truncation, and directly constructs finite-dimensional witnesses for the essential-boundary proof. All data are synthetic, exact model-defined, and reproducible. These checks complement but do not replace the proofs.
+
+The positive compactness statements require population operators, stationarity of every fixed action used, and a whitened feature model. The action certificate additionally requires a shared calibrated linear conditional-mean structure and compactness of the relevant operators; it is not guaranteed by minimizing an arbitrary neural predictor. The sharp essential-spectrum converse uses whitened full-state frames and need not be achievable under arbitrary Gaussianizing constraints. The smooth counterexample is fully observable up to a diffeomorphism and preserves radius while changing its conditional law; its gauge coordinates are not optimal JEPA representations. The rotation-reset example is positively predictive but atomic, while the smooth radial model is exactly ambiguous but has unpredictable coordinate means. This is a material distinction, not a technicality. The anchor theorem is for deterministic noiseless point queries in one planar gauge class. No finite-sample learning guarantees, control-regret claims, real-data results, or historical priority claims are made.
+
+Our second-pass search identified older work on principal inertia components and conditional-expectation spectra \cite{calmon}, common invariant subspaces of controlled Koopman operators \cite{brunton,haseli}, nonlinear ICA measure-preserving flows \cite{buchholz}, and optimal point sampling of Lipschitz functions \cite{lipschitz}. A recent separate JEPA result studies representation convergence across modalities \cite{platonic}; its predictor and scene-view setting differs from controlled latent prediction. The closest ICLR 2027 manuscript remains blocked by browser verification and was not fully compared. The exact hypotheses and cross-disciplinary connections here should be independently assessed before any submission. The current result is a more general mathematical research candidate, not an established landmark.
+
+\begin{thebibliography}{99}
+\bibitem{lecun} Y. LeCun. \emph{A Path Towards Autonomous Machine Intelligence}. OpenReview, 2022.
+\bibitem{ijepa} M. Assran et al. Self-supervised learning from images with a joint-embedding predictive architecture. CVPR, 2023. \url{https://arxiv.org/abs/2301.08243}.
+\bibitem{klindt} D. Klindt, Y. LeCun, R. Balestriero. When Does LeJEPA Learn a World Model? NeurIPS 2026. \url{https://arxiv.org/abs/2605.26379}.
+\bibitem{zhang} X. Zhang et al. On the Identifiability of Controlled World Models. 2026. \url{https://arxiv.org/abs/2607.22430}.
+\bibitem{cui} J. Cui et al. A Generalization Theory for JEPA-Based World Models. 2026. \url{https://arxiv.org/abs/2606.27014}.
+\bibitem{close} Temporal Action Structure Controls Representation Identifiability in Predictive World Models. ICLR 2027 submission. Primary text inaccessible during preparation; abstract located in public index. \url{https://openreview.net/forum?id=ZuWTHE4KvU}.
+\bibitem{calmon} F. P. Calmon et al. Principal Inertia Components and Applications. IEEE Transactions on Information Theory, 2017. \url{https://arxiv.org/abs/1704.00820}.
+\bibitem{brunton} S. L. Brunton et al. Koopman invariant subspaces and finite linear representations of nonlinear dynamical systems for control. PLOS ONE, 2016. \url{https://arxiv.org/abs/1510.03007}.
+\bibitem{haseli} M. Haseli and J. Cort\'es. Modeling nonlinear control systems via Koopman control family: Universal forms and subspace invariance proximity. Automatica, 2026. \url{https://arxiv.org/abs/2307.15368}.
+\bibitem{buchholz} S. Buchholz, M. Besserve, B. Sch\"olkopf. Function classes for identifiable nonlinear independent component analysis. NeurIPS 2022. \url{https://arxiv.org/abs/2208.06406}.
+\bibitem{lipschitz} Z. B. Zabinsky, R. L. Smith, B. P. Kristinsdottir. Optimal estimation of univariate black-box Lipschitz functions with upper and lower error bounds. Computers \& Operations Research 30, 1539--1553, 2003. \url{https://doi.org/10.1016/S0305-0548(02)00082-5}.
+\bibitem{platonic} R. Balestriero and Y. LeCun. Proving and Improving the Platonic Representation Hypothesis with JEPAs. 2026. \url{https://arxiv.org/abs/2610.39302}.
+\end{thebibliography}
+\end{document}

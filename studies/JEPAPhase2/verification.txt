@@ -1,0 +1,5 @@
+Smooth kernel: psi mean 5.572799166575493e-17 variance 0.3333333333333333 Gaussianized radius correlation -0.5641895835448908 gain at action .8 0.06790610905185224
+Two singular heads: dimension Fix(C)=2, gamma= 0.30000000000000004 HS squared exact= 3.9215686274509802
+Vector-only certificate: G= [[0.48999999999999994, 0.0], [0.0, 0.48999999999999994]] Fix(Cvec) dimension=1; recovered scalar dictionary dimension=2
+Boundary example: linear R2 falls from 0.1555299539170506 to 0.0012462609062603347 while average energy remains .5
+PASS: closed forms vs quadrature, random anchor layout comparisons, radial kernel moments, joint action algebra, essential spectrum witness.
