@@ -1,0 +1,7 @@
+Maximum relative discrepancy from leading term at t=.015: 0.0007523003530854888
+Max 16 vs 24-node gain discrepancy: 6.661338147750939e-16
+flow t= 0.015 max mean abs= 5.580185465135712e-17 cov max deviation= 4.440892098500626e-16
+flow t= 0.035 max mean abs= 4.648040348212241e-15 cov max deviation= 1.7763568394002505e-15
+flow t= 0.07 max mean abs= 1.4854277702970973e-13 cov max deviation= 8.43769498715119e-14
+Gauge normalized linear R2 off-diagonal maximum: 1.6880775962554122e-31
+PASS: phase signs, quadrature agreement, Gaussian moment checks, gauge orthogonality.

@@ -1,0 +1,274 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,graphicx,booktabs,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathcal N}
+\newcommand{\Hh}{\mathcal H}
+\newcommand{\Lh}{\mathcal L}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\title{Identifiability and Infinite Gauge Ambiguity in Joint-Embedding Predictive World Models\\[3pt]
+\large When Gaussianity and predictable linear dynamics do not determine the learned coordinates}
+\author{Research manuscript draft for independent review}
+\date{25 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Does predicting embeddings, rather than observations, recover the physical state of a world? We study population squared-error joint-embedding prediction with an exact isotropic-Gaussian representation constraint in a stationary family of stochastic worlds. This family consists of mixtures of Gaussian autoregressive transitions with a hidden, scalar persistence coefficient $R\in[-1,1]$. For dimension $d\ge2$, we establish an exact necessary-and-sufficient condition for orthogonal encoders to be global minimizers: $|\E R|\ge\E R^2$. The converse is constructive: a complete Gaussian-measure-preserving quadratic flow strictly improves the true coordinates whenever the inequality reverses, even if encoders are restricted to smooth invertible maps. At the interior-mass equality boundary, all global minimizers are linear despite a vanishing spectral gap; a quantitative (non-sharp) stability bound follows from the fourth cumulant. At the endpoint-mixture boundary, identifiability fails maximally. We construct countably many mutually orthogonal smooth Gaussian coordinate systems that induce identical observation laws under all rotation actions and arbitrary adaptive policies, and have identical globally optimal embedding-prediction losses with linear predictors. No finite-dimensional representation can guarantee nonzero linear recovery of the latent coordinates uniformly over these observationally identical worlds, even after any finite set of exact labeled anchors in the absence of a common complexity bound. These results separate Gaussian marginal regularity from dynamical spectral structure and from statistical identifiability. A deterministic quadrature experiment tests the analytic construction. The results are population theorems for the specified model class, not a verdict on every JEPA implementation.
+\end{abstract}
+
+\section{Introduction}
+Joint-Embedding Predictive Architectures (JEPAs) predict a target representation from a context representation rather than reconstructing the target observation \cite{lecun,ijepa}. This architectural principle leaves a basic question unanswered in general: when does lower predictive error imply that a representation captures the physical coordinates of the world? We separate three questions: (i) whether any encoder can minimize the objective, (ii) whether the physical coordinates are global minimizers and whether all minimizers recover them, and (iii) whether such coordinates can be identified at all from controlled observational data.
+
+Existing work provides positive identification guarantees in Gaussian additive-noise models using a Hermite/spectral argument \cite{klindt}, policy-dependent separation for controlled models \cite{zhang}, and finite-sample planning results under additional hypotheses \cite{cui}. Control-relevant state can be absent despite successful anti-collapse and prediction \cite{toso}. We do not present these facts, Gaussian anti-collapse itself, or the use of Hermite expansions as new. Instead we investigate a distinct question: can a precise boundary between success and failure be established while keeping both a Gaussian marginal and linear conditional mean? Our answer is exact inside a tractable but nontrivial family that contains additive Gaussian transitions, random sign reversals, and random resets.
+
+The main contributions are:
+\begin{enumerate}
+\item A phase criterion, $|\E R|\ge\E R^2$, which is both necessary and sufficient for linear global optimality over arbitrary Gaussian-marginal encoders and unrestricted predictors; the negative direction uses an explicit smooth invertible perturbation rather than a relaxed spectral optimization.
+\item A classification of equality, including Gaussian rigidity without a positive spectral gap, and a quantitative boundary stability estimate.
+\item An infinite-family statistical impossibility result. Two processes with identical stationary marginal, conditional mean and lag covariance can have opposite identifiability properties; one family admits infinitely many mutually linearly orthogonal coordinate systems with identical full interventional observation laws.
+\item A testable, self-contained numerical experiment validating the constructive proof, with exact quadrature and source code.
+\end{enumerate}
+
+\section{Population model and objective}
+Let $X_0\sim\gamma_d=\N(0,I_d)$, $d\ge 2$. At each time draw independent $R_t\sim\nu$ supported on $[-1,1]$ and $\xi_t\sim\gamma_d$, independent of the past. The unobserved scalar $R_t$ controls persistence:
+\begin{equation}
+ X_{t+1}=R_t X_t+\sqrt{1-R_t^2}\,\xi_t.
+ \label{eq:model}
+\end{equation}
+The observed state may be $O_t=g(X_t)$ for any unknown bimeasurable bijection onto the observed support. Since optimization is over all measurable encoders, absorb $g$ into $h(X)=f(g(X))$. Our hard population anti-collapse constraint is
+\[
+ h(X)\sim\gamma_d.
+\]
+This implies zero mean, identity covariance, independent Gaussian coordinates and full marginal entropy. It is an idealization, stronger than finite-batch moment penalties and not a model of any training algorithm.
+
+Define the optimized squared prediction loss for horizon $k$,
+\begin{equation}
+ \Lh_k(h)=\inf_{p:\R^d\to\R^d}\E\norm{h(X_k)-p(h(X_0))}^2.
+ \label{eq:loss}
+\end{equation}
+Predictors are measurable; the infimum is the conditional-mean risk. A finite or countable mixture of horizons has positive integer $k$ and weights $w_k\ge0$, $\sum_{k\ge1}w_k=1$; separate horizon heads are permitted. Set $\Lh_w=\sum_k w_k\Lh_k$. This describes an idealized shared-encoder JEPA. It does not impose stop-gradient, momentum encoders, finite model capacity, optimization dynamics, or a latent stochastic generator. We discuss a restricted linear predictor and rotation actions below.
+
+The transition operator $P$ acts on $L^2(\gamma_d)$ by $(Pf)(x)=\E[f(X_1)\mid X_0=x]$. Stationarity follows because $rX+\sqrt{1-r^2}\xi\sim\gamma_d$ at every fixed $r$. Write $\lambda_m=\E R^m$ and $\beta=\lambda_2=\E R^2$.
+
+\begin{lemma}[Hermite eigenvalues]
+The homogeneous multivariate Hermite chaos $\Hh_m$ of degree $m$ is an eigenspace of $P$ with eigenvalue $\lambda_m$. For every $m\ge 2$, $|\lambda_m|\le\beta$. If $\Pr(0<|R|<1)>0$, then $\sup_{m\ge3}|\lambda_m|\le\E|R|^3<\beta$.
+\end{lemma}
+\begin{proof}
+The one-dimensional probabilist's Hermite generating function is
+\[\exp(tx-t^2/2)=\sum_{m\ge0}H_m(x)t^m/m!.\]
+Conditional on $R=r$, averaging its value at $rX+\sqrt{1-r^2}\xi$ yields $\exp(trX-(tr)^2/2)$. Coefficient comparison in $d$ independent coordinates gives factor $r^{|\alpha|}$ for the multivariate basis indexed by $\alpha$. Integrate over $R$. Completeness of the Hermite orthogonal basis in $L^2(\gamma_d)$ gives the decomposition. Since $|R|^m\le R^2$ for $m\ge2$ and $|R|^m\le |R|^3$ for $m\ge3$, the asserted bounds and strictness follow.
+\end{proof}
+
+Define $h_m$ as the componentwise degree-$m$ projection and $e_m(h)=\norm{h_m}_{L^2(\gamma_d)}^2$. The hard constraint gives $e_0=0$ and $\sum_{m\ge1}e_m=d$. Define $a_m=\sum_{k\ge1} w_k|\lambda_m|^{2k}$. The projection onto all linear functions is $h_1(x)=Cx$, $C=\E[h(X)X^\top]$. Thus $e_1=\|C\|_F^2$, where $\|\cdot\|_F$ denotes the Frobenius norm. Normalized optimal linear readout of physical state from the embedding has coefficient of determination
+\[
+ \mathsf R^2(h)=\frac1d\|C\|_F^2.
+\]
+The identity $\min_B\E\|X-Bh(X)\|^2=d-\|C\|_F^2$ follows by completing the square and using the Gaussian covariance constraint.
+
+\begin{lemma}[Risk decomposition]
+For every admissible encoder,
+\[
+ \Lh_w(h)\ge d-\sum_{m\ge1}a_me_m(h).
+\]
+Equality holds when $h$ is bimeasurable and injective up to null sets. An orthogonal encoder achieves $\Lh_w^{\rm lin}=d(1-a_1)$.
+\end{lemma}
+\begin{proof}
+Knowing $h(X_0)$ cannot improve on knowing $X_0$. The projection formula for conditional expectation gives $\Lh_k(h)\ge \E\|h(X_k)\|^2-\E\|(P^k h)(X_0)\|^2$. If $h$ is invertible almost surely, both information sets agree. Apply the spectral decomposition. For orthogonal $h$, $P^k h=\lambda_1^k h$ and a linear head attains the bound. Nonnegative summands and Tonelli justify mixing horizons.
+\end{proof}
+
+\section{Exact phase transition}
+\begin{theorem}[Linear optimality phase diagram]\label{thm:phase}
+For every law $\nu$ on $[-1,1]$, every $d\ge2$, and every horizon mixture $w$ as defined above, the following statements hold.
+\begin{enumerate}
+\item Orthogonal encoders are global minimizers of \eqref{eq:loss} (mixed over $w$) if and only if $|\lambda_1|\ge\beta$.
+\item If $|\lambda_1|>\beta$, every global minimizer is orthogonal almost surely. With $\delta=a_1-a_2>0$,
+\begin{equation}
+ \Lh_w(h)-\Lh_w^{\rm lin}\ge \delta d(1-\mathsf R^2(h)).\label{eq:margin}
+\end{equation}
+\item If $|\lambda_1|=\beta$ and $\Pr(0<|R|<1)>0$, every global minimizer is still orthogonal almost surely.
+\item If $|\lambda_1|=\beta$ and $\Pr(0<|R|<1)=0$, then every Gaussian-preserving invertible encoder is globally optimal; linear identifiability fails.
+\item If $|\lambda_1|<\beta$, a smooth Gaussian-preserving diffeomorphism strictly improves upon every orthogonal encoder.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The function $b\mapsto\sum_k w_k b^{2k}$ is strictly increasing on $[0,1]$. If $|\lambda_1|\ge\beta$, the lemma gives $a_m\le a_1$ for every $m\ge1$ and the orthogonal loss achieves the lower bound. If strict, $a_1-a_m\ge a_1-a_2=\delta$ for $m\ge2$, proving \eqref{eq:margin}. Equality implies $e_m=0$ for all $m\ge2$, hence $h(X)=CX$, and the marginal covariance requires $CC^\top=I_d$.
+
+At the equality boundary with interior mass, all degrees $m\ge3$ have strictly smaller eigenvalue magnitude. Any optimal $h$ therefore has coordinates of degree at most two. A centered scalar polynomial $a^\top X+X^\top B X-\operatorname{tr}B$ with symmetric $B\ne0$ cannot be normally distributed: its moment generating integral diverges for a real parameter of sufficiently large magnitude and the sign of a nonzero eigenvalue of $B$. Integrating along that eigencoordinate leaves a positive quadratic exponent, regardless of the linear term. A normal random variable has a finite moment generating function for every real parameter. Thus $B=0$ in every coordinate, so $h$ is orthogonal.
+
+If there is no interior mass then $R\in\{-1,0,1\}$ almost surely. Equality $|\E R|=\E R^2$ means at most one nonzero sign occurs (including $R=0$ almost surely). Consequently $|\lambda_m|=\beta$ for every $m\ge1$. The risk decomposition has the same value for every invertible admissible encoder. Nonlinear examples are constructed in Theorem~\ref{thm:gauge}; for odd $d$ one may twist the first plane and leave the other coordinates unchanged.
+
+It remains to prove necessity, without replacing the exact Gaussian marginal by mere whitening. Define, in the first two coordinates,
+\[
+ b(x)=(x_1x_2,\,1-x_1^2,\,0,\ldots,0).
+\]
+This vector field lies entirely in degree-two Hermite chaos, has $\E\|b(X)\|^2=1+2=3$, and satisfies $\nabla\cdot b=x_2=x\cdot b$. Hence its Gaussian-weighted divergence is zero: $\nabla\cdot(b\exp(-\|x\|^2/2))=0$. Let $h_t$ be its time-$t$ flow. It exists for all positive and negative times: along any solution the Euclidean radius obeys $|d\|x\|/dt|\le1$ wherever the radius is nonzero, because $x\cdot b=x_2$. The same Lipschitz bound in integrated form follows by using $\sqrt{\|x\|^2+\epsilon}$ and taking $\epsilon\downarrow0$. Thus no trajectory escapes in finite time. Smooth ODE theory supplies a smooth diffeomorphism with inverse $h_{-t}$. The continuity equation (or differentiating the product of Gaussian density with the flow Jacobian determinant) proves $(h_t)_\#\gamma_d=\gamma_d$ exactly.
+
+Furthermore $(h_t-X)/t\to b(X)$ in $L^2(\gamma_d)$ as $t\to0$. Indeed, the integral form of the flow and $\|h_s(x)\|\le\|x\|+|s|$ yield a dominating polynomial of degree two on a bounded time interval; pointwise differentiation and dominated convergence apply. Therefore
+\[
+ e_2(h_t)=3t^2+o(t^2),\quad
+ \sum_{m\ge3} e_m(h_t)=o(t^2),\quad
+ e_1(h_t)=d-3t^2+o(t^2).
+\]
+Since $h_t$ is invertible, equality holds in the risk decomposition. It follows that
+\[
+ \Lh_w(h_t)-\Lh_w^{\rm lin}
+ =-3(a_2-a_1)t^2+o(t^2).
+\]
+The coefficient is strictly negative when $|\lambda_1|<\beta$, proving the result.
+\end{proof}
+
+For the example $R\in\{-r,r\}$ with $\Pr(R=r)=p$ and $0<r<1$, the exact boundary is $|2p-1|=r$. Sign variation makes the classical linear autoregression $\E[X_{t+1}\mid X_t]=r(2p-1)X_t$ a poor guide to the predictability of nonlinear functions: $\E[R^2]=r^2$ does not cancel. This is a genuine phase change in global optimality, not a claim about whether gradient descent escapes an initial linear solution.
+
+\begin{proposition}[A linear-predictor negative result]
+For one horizon $k$ with $\lambda_1^k>0$, $|\lambda_1|<\beta$ implies the same strict local improvement even if the predictor is constrained to be linear. The conclusion also holds when $\lambda_1=0$ (for every positive horizon).
+\end{proposition}
+\begin{proof}
+For a centered whitened encoder, the optimal linear head has risk $d-\|M_h\|_F^2$ with $M_h=\E[h(X_k)h(X_0)^\top]$. The conditional operator is self-adjoint and its Hermite eigenspaces are orthogonal. For the flow above, the matrix of degree-two covariances is $t^2 B_0+o(t^2)$, where $B_0=\E[b(X)b(X)^\top]$ is positive semidefinite with trace 3. Higher-degree covariances have total trace $o(t^2)$, so whitening gives $M_{h_t}=\lambda_1^k I+t^2(\beta^k-\lambda_1^k)B_0+o(t^2)$. If $\lambda_1^k>0$ the squared Frobenius norm increases by $6\lambda_1^k(\beta^k-\lambda_1^k)t^2+o(t^2)>0$. If $\lambda_1=0$, $\|M_{h_t}\|_F^2=t^4\beta^{2k}\|B_0\|_F^2+o(t^4)>0$. We do not claim the analogous local converse for a negative $\lambda_1^k$ and a linear-only head.
+\end{proof}
+
+\section{Quantitative stability at a vanishing gap}
+The strict-margin result \eqref{eq:margin} gives a direct population loss-to-linear-recovery certificate. At equality the usual spectral margin vanishes. Exact Gaussianity supplies additional rigidity.
+
+\begin{proposition}[Boundary stability]
+Assume the interior-mass equality case in Theorem~\ref{thm:phase}. Set $\eta=a_1-\sum_k w_k(\E|R|^3)^{2k}>0$ and $D=\Lh_w(h)-\Lh_w^{\rm lin}\ge0$. Then
+\[
+ d(1-\mathsf R^2(h))\le
+ D/\eta+2\sqrt{209d/48}\,d^{3/4}(D/\eta)^{1/4}.
+\]
+In particular, arbitrarily near-optimal loss enforces arbitrarily accurate linear readout even at the zero first-to-second spectral gap. The displayed constants and exponent are sufficient, not claimed sharp.
+\end{proposition}
+\begin{proof}
+The risk bound implies $\sum_{m\ge3}e_m\le D/\eta$. For a single coordinate $h_i$, let $q$ be its projection on degrees one and two, and $\epsilon=\|h_i-q\|_2\le1$. Then $\E q=0$ and $\E q^2=1-\epsilon^2$. Write $q=a^\top X+X^\top B X-\operatorname{tr}B$ with $B=B^\top$. By Gaussian hypercontractivity, the degree-at-most-two polynomial has $\|q\|_6\le5\|q\|_2\le5$; the normal coordinate has $\|h_i\|_6=15^{1/6}<2$. Factoring the fourth-power difference and applying Cauchy--Schwarz and H\"older gives
+\[
+ |\E q^4-3|\le (125+50+20+8)\epsilon=203\epsilon.
+\]
+Hence its fourth cumulant is at most $203\epsilon+6\epsilon^2\le209\epsilon$. The Gaussian quadratic-form cumulant calculation yields
+\[
+ \kappa_4(q)=48\operatorname{tr}(B^4)+48a^\top B^2a
+ \ge (48/d)\|B\|_F^4 .
+\]
+For completeness, near $t=0$ its cumulant generating function is $-t\operatorname{tr}B-\frac12\log\det(I-2tB)+\frac{t^2}{2}a^\top(I-2tB)^{-1}a$; differentiate four times. The degree-two energy $2\|B\|_F^2$ is thus at most $2\sqrt{209d/48}\epsilon^{1/2}$. Summing over coordinates and using $\sum_i\epsilon_i^{1/2}\le d^{3/4}(\sum_i\epsilon_i^2)^{1/4}$ proves the bound after including the higher-degree energy. The hypercontractivity inequality used here is the standard Gaussian polynomial $L^2$-to-$L^p$ bound \cite{janson}.
+\end{proof}
+
+\section{Infinite statistical impossibility in a controlled world}
+\label{sec:reset}
+Consider even dimension $d=2m$. Let actions be all independent blockwise planar rotations $A=\operatorname{diag}(A_1,\ldots,A_m)$, $A_i\in SO(2)$. Consider two controlled transition kernels, both initialized at $\gamma_d$, with fixed $0<r<1$:
+\begin{align}
+ K_G:\quad &X'=r AX+\sqrt{1-r^2}\xi,\\
+ K_B:\quad &X'=\begin{cases}AX,&\text{probability }r,\\\xi,&\text{probability }1-r,\end{cases}
+\end{align}
+with independent Gaussian $\xi$. For every fixed open-loop action sequence the marginals are $\gamma_d$, the conditional mean after $k$ steps is $r^k A_k\cdots A_1 X_0$, the lag covariance is $r^k A_k\cdots A_1$, and the identity encoder attains $d(1-r^{2k})$ in both. These identities follow by conditioning on independent transition noise and induction. In the first world the Hermite spectral argument gives a strict gap for every $k$, since the rotation factor is unitary and preserves homogeneous degrees. In the second the reset operator is $r$ times a rotation operator on all centered functions, so all degrees are equally predictable. The reset process is stochastic and has an independent fresh draw with positive probability at every step; the Markov kernel includes an atom, which is an important limitation of this explicit impossibility construction.
+
+\begin{theorem}[Infinite Gaussian gauge and vanishing minimax linear readout]\label{thm:gauge}
+For $K_B$ there exist countably many $C^\infty$ diffeomorphisms $h_j:\R^d\to\R^d$, $j=0,1,2,\ldots$, satisfying:
+\begin{enumerate}
+\item $h_j(X)\sim\gamma_d$, $h_0(x)=x$, and cross-covariance $\E[h_i(X)h_j(X)^\top]=0$ for every $i\ne j$.
+\item They commute with every permitted rotation action and preserve the entire controlled transition law. Each obtains global minimum prediction risk with the same linear horizon heads $p_{A_{1:k}}(z)=r^k A_k\cdots A_1 z$ for all open-loop actions and all horizons.
+\item For any adaptive data-acquisition policy based on observed history (and independent randomization), all observation trajectories have identical probability laws across the alternative latent worlds $Z^{(j)}=h_j(X)$, $O=h_j^{-1}(Z^{(j)})$. Even knowing the exact transition kernel and the entire observational law does not identify which coordinates are the physical ones.
+\item For any learned finite-dimensional representation $F(O)\in\R^q$ with finite second moments, define $\mathsf R_j^2(F)$ as the fraction of total variance of $Z^{(j)}$ captured by its best affine readout from $F$. For every $N$,
+\[
+ \sum_{j=0}^{N-1}\mathsf R_j^2(F)\le q/d.
+\]
+Consequently $\inf_{j\ge0}\mathsf R_j^2(F)=0$, even with exact population information. For equal input and representation dimensions, some one of any $N$ candidate coordinate systems has linear readout accuracy no greater than $1/N$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For each two-dimensional block $x$, put $u=\|x\|^2/2$ and $F_2(u)=1-(1+u)e^{-u}$, the cumulative distribution function of a gamma law of shape two and scale one. Define $h_j$ blockwise by
+\begin{equation}
+ h_j(x)=\operatorname{Rot}(2\pi j F_2(u))x.
+ \label{eq:twist}
+\end{equation}
+A standard planar Gaussian has independent uniform angle and $u\sim\operatorname{Exp}(1)$. The map preserves radius and shifts angle by a radius-dependent amount, so it preserves the Gaussian law; its inverse is $h_{-j}$. Smoothness holds even at the origin since the angle is a smooth function of the squared radius. Rotations commute blockwise. Conditional on $u$, $\E[xx^\top\mid u]=uI_2$. For distinct integers $i,j$,
+\begin{align*}
+ \E[h_i(x)h_j(x)^\top]
+ &=\int_0^\infty u e^{-u}\operatorname{Rot}(2\pi(i-j)F_2(u))\,du\\
+ &=\int_0^1\operatorname{Rot}(2\pi(i-j)v)\,dv=0 .
+\end{align*}
+The second equality substitutes $v=F_2(u)$; it is exactly the radius-squared weighted measure, not the exponential radial CDF. Cross-block terms vanish by independence and zero mean. Thus all scalar coordinates across all gauges constitute an orthonormal system in $L^2(\gamma_d)$.
+
+The reset kernel is equivariant under each $h_j$ because its deterministic component commutes with the action and its fresh draw is Gaussian-preserving. Conditional on $X_0$ and a fixed action sequence, there has either been no reset, with probability $r^k$, or a reset after which the state is a fresh standard Gaussian under the remaining fixed rotations. Thus each gauge's conditional embedding mean is exactly the stated linear head. Every admissible encoder has risk at least $d(1-r^{2k})$: conditional on $X_0$, the mean is $r^k h(A_k\cdots A_1 X_0)$ and its squared $L^2$ norm is $r^{2k}d$. This proves global optimality for all $h_j$.
+
+To compare alternative worlds under adaptive policies, use the same initial $X_0$, sequence of reset coins and fresh Gaussian draws, and the same policy randomization. In latent world $j$ the initial state is $h_j(X_0)$ and each fresh draw is $h_j(\xi)$, which is again independent standard Gaussian. Inductively $Z_t^{(j)}=h_j(X_t)$ and the observation is $X_t$ for every $j$ on every coupled path. All policy actions therefore match. This proves equality of the complete controlled observation experiments, not just of second moments or JEPA losses. For the risk calculation above we only used fixed action sequences; adaptive policies in general need not preserve stationary marginals.
+
+For any $F$, let $V\subset L^2(\gamma_d)$ be the span of its centered scalar coordinates, rank at most $q$. Best affine readout is the orthogonal projection onto constants plus $V$; the target coordinates have zero mean. With $P_V$ the orthogonal projector, $d\mathsf R_j^2(F)=\sum_{\ell=1}^d\|P_V(h_{j,\ell})\|_2^2$. Bessel's inequality applied to each element of an orthonormal basis of $V$ yields $d\sum_{j=0}^{N-1}\mathsf R_j^2(F)\le\dim V\le q$. The same argument applies conditionally to any realized learned representation, and expectation preserves this bound for randomized learning. Taking $N\to\infty$ proves the minimax conclusion.
+\end{proof}
+
+The obstruction is stronger than collapse: each $h_j$ is information-preserving, has an exactly Gaussian marginal, admits perfect (Bayes-optimal) latent prediction, and even shares the same linear head. The physical state remains recoverable from a given gauge by a suitable \emph{nonlinear} decoder, so this is not an impossibility of all control or all downstream tasks. It is an impossibility of uniform linear-coordinate recovery in an unlabeled model class from full controlled data.
+
+\paragraph{Smoothness and conditioning.}
+A gauge is globally bi-Lipschitz with both Lipschitz constants bounded by $1+16\pi j/e^2$. Indeed, an orthogonal matrix times the differential of \eqref{eq:twist} has operator norm at most $1+|\mathrm d\theta/\mathrm dr|r=1+4\pi j u^2 e^{-u}$, whose maximum is $1+16\pi j/e^2$; the inverse changes only the sign. Thus even a finite bi-Lipschitz constraint $K$ permits $1+\lfloor (K-1)e^2/(16\pi)\rfloor$ of these gauges, giving a corresponding finite minimax bound. We do not claim the size of this explicit family is optimal.
+
+\begin{proposition}[Smooth densities do not give uniform stability]\label{prop:smooth}
+Fix $0<r<1$, $d=2m$, and a gauge index $j\ge1$ from Theorem~\ref{thm:gauge}. For $r<c<1$, let $R$ equal $c$ with probability $r/c$ and $0$ otherwise. The transition has an everywhere-positive smooth conditional density and the same stationary marginal, conditional mean and lag covariance as $K_G$ and $K_B$. Its exact population optima are orthogonal; nevertheless $\mathsf R^2(h_j)=0$ and for every finite or countable horizon mixture
+\[
+ 0\le \Lh_w(h_j)-\Lh_w^{\rm lin}
+ \le (1-c^2)\frac{r^2}{(1-r^2)^2}\cdot
+ \frac{384\pi^2}{243}\,m j^2.
+\]
+The same bound holds for every sequence of open-loop permitted rotation actions, with unrestricted action-conditioned heads. Thus no uniform implication from small absolute prediction excess to linear identifiability exists over this smooth family, even when the first-order dynamics are kept fixed.
+\end{proposition}
+\begin{proof}
+The conditional law is a mixture of two nonsingular Gaussian densities ($c<1$). The moments satisfy $\lambda_1=r$ and $\lambda_2=rc<r$; Theorem~\ref{thm:phase} applies. Rotations do not change Hermite degree energies. For a fixed horizon, because $h_j$ is invertible, the excess loss is
+\[
+ r^{2k}\sum_{n\ge1}(1-c^{2k(n-1)})e_n(h_j)
+ \le r^{2k}k(1-c^2)\sum_{n\ge1}(n-1)e_n(h_j).
+\]
+We used $1-a^b\le b(1-a)$ for $a\in[0,1]$ and nonnegative integer $b$. The same expression holds for fixed rotation sequences because the action operator is unitary on every Hermite degree. Bound $kr^{2k}\le \sum_{\ell\ge1}\ell r^{2\ell}=r^2/(1-r^2)^2$. The Gaussian Sobolev energy identity in the Hermite basis gives $\sum_n n e_n=\E\|D h_j(X)\|_F^2$. In each planar block, the two polar directional derivatives have squared lengths $1+r_0^2(\mathrm d\theta/\mathrm dr_0)^2$ and $1$, with $r_0=\|x\|$ and $\theta=2\pi jF_2(u)$. Consequently the excess Sobolev energy in a block is
+\[
+ 16\pi^2 j^2\E[u^4e^{-2u}]=16\pi^2j^2\frac{4!}{3^5}=\frac{384\pi^2j^2}{243}.
+\]
+Subtract the total variance $d=2m$ and sum over blocks. By pairwise orthogonality the gauge has zero linear readout of physical state for every $c$. The upper bound tends to zero as $c\uparrow1$, while exact uniqueness still holds for each $c<1$.
+\end{proof}
+
+\begin{proposition}[Finite exact anchors do not eliminate the ambiguity]\label{prop:anchors}
+In the controlled reset world, let $x^{(1)},\ldots,x^{(s)}$ be any finite set of observed points with exact physical coordinate labels $Z=x^{(i)}$. For every finite-dimensional representation $F$ learned with access to those labels and the exact controlled observation law, there exist smooth Gaussian-preserving gauges consistent with all the labels and the full observation law, whose ground-truth coordinates have arbitrarily small affine-readout $R^2$ from $F$. This also applies to the transcript of any deterministic algorithm that adaptively chooses finitely many noiseless point queries. No uniform bound on the derivative of the alternative gauges is imposed.
+\end{proposition}
+\begin{proof}
+For the $m=d/2$ planar blocks, collect all squared half-radii of all finitely many labeled points into a finite set $S\subset[0,\infty)$. For any $\epsilon>0$, choose a relatively open neighborhood $U$ of $S$ with $\int_U u e^{-u}\,du<\epsilon$; this is possible by absolute continuity and finiteness of $S$. A smooth cutoff $\chi:[0,\infty)\to[0,1]$ can be chosen to vanish on $S$ and equal one outside $U$. Modify the twist angle in \eqref{eq:twist} to $2\pi j\chi(u)F_2(u)$ and denote the resulting map by $\tilde h_j$. Each is smooth, invertible, Gaussian-preserving and commutes with the rotation group by the same radius-angle argument. It fixes every anchor point by construction, and the same coupling proves exact controlled observational equivalence, including the anchor labels. For any deterministic adaptive procedure, take the points along its identity-label transcript: because the modified gauges agree at every queried point, the transcript and returned representation are unchanged by induction.
+
+For every block, $\tilde h_j$ differs from $h_j$ only on $U$ and the squared difference is bounded by $4\|x\|^2$. Therefore $\E\|\tilde h_j(X)-h_j(X)\|^2\le8m\epsilon=4d\epsilon$. Let $P_V$ project onto the span of centered features as in Theorem~\ref{thm:gauge}. Among the first $N$ unmodified gauges Bessel's inequality gives some $j$ with $\mathsf R_j^2(F)\le q/(dN)$. By Minkowski's inequality and contractivity of orthogonal projection,
+\[
+ \sqrt{\tilde{\mathsf R}_j^2(F)}\le\sqrt{q/(dN)}+2\sqrt\epsilon .
+\]
+Taking $N$ arbitrarily large and $\epsilon$ arbitrarily small proves the claim. The modified gauges may have large but finite derivatives; the proof does not give a minimax expected-risk bound against a randomized adaptive algorithm whose randomly chosen anchors are unknown to the adversary.
+\end{proof}
+
+\section{Numerical checks}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{phase_gauge.pdf}
+\caption{Deterministic quadrature checks of the analytic constructions. (a) For $R=\pm0.8$, the phase boundaries are $p=.1,.9$. (b) Conditional-mean gains of the Gaussian-preserving flow, divided by its squared time, approach the leading coefficient $3(\beta^2-\lambda_1^2)$ with the predicted sign. (c) Pairwise optimal linear $R^2$ for ten gauge encoders, computed by one-dimensional weighted radial quadrature. Diagonal elements are one and off-diagonal elements are zero to numerical precision. These are checks of exact mathematics, not empirical demonstrations on natural-image data.}
+\label{fig:checks}
+\end{figure}
+The accompanying \texttt{verify.py} uses tensor-product Gauss--Hermite quadrature at two orders (16 and 24), fourth-order Runge--Kutta integration for the flow, and SciPy adaptive quadrature for gauge orthogonality. For each of three small flow times and eight mixing probabilities, it computes the optimized prediction gain from the conditional mean with full access to the state; this is the exact encoder risk in the invertible-flow limit by the risk lemma. The code checks sign, numerical quadrature agreement, the flow's first and second marginal moments, and gauge pairwise orthogonality. For the smallest flow time (.015), the maximum relative difference from the nonzero leading term was $7.53\times10^{-4}$. The maximum difference between the two quadrature orders was $6.67\times10^{-16}$ in the computed gains; the largest off-diagonal gauge $R^2$ was $1.69\times10^{-31}$. These are numerical consistency diagnostics, not error bounds certified by interval arithmetic. All tolerances and arrays are in the reproducibility package. The numerical inverse need not be trained. The exact proofs do not depend on these tests.
+
+\section{Prior art and what is not claimed}
+The Hermite spectrum in the Gaussian additive-noise case and the fact that its leading linear subspace can be identified are closely related to Klindt, LeCun and Balestriero's NeurIPS 2026 theorem \cite{klindt}; their stated model assumptions and objective differ from ours. Spectral separation for controlled models is also explicitly studied by Zhang et al. \cite{zhang}. We attribute that general perspective to prior work. The random-correlation kernel itself and its Hermite moment sequence are classical Lancaster theory \cite{sarmanov,griffiths}; probability-preserving flows are already used for nonlinear ICA counterexamples \cite{buchholz}. An additional, particularly close ICLR 2027 submission, \emph{Temporal Action Structure Controls Representation Identifiability in Predictive World Models} (\url{https://openreview.net/forum?id=ZuWTHE4KvU}), reports a spectral phase transition and smooth nonlinear improvements under standardized encoders, as well as an exact-Gaussian construction. Its primary manuscript was inaccessible at the time of this draft; the abstract and review record surfaced in a public search. Accordingly, no priority claim is made for the phase-transition idea, the negative-gap perturbation principle, or Gaussian insufficiency. The exact overlap requires checking its primary text. Our proposed differentiators are an exact converse under hard Gaussianity via the quadratic measure-preserving flow, classification of the zero-margin boundary, the explicit infinite-family linear-readout minimax theorem for a controlled reset world, the finite-anchor impossibility extension, and the smooth-density nonuniform stability result. The general non-identifiability of nonlinear independence models is long established \cite{hyvarinen}; our construction specializes it to controlled dynamics and quantifies the failure of every finite-dimensional linear readout. A search of JEPA identifiability, nonlinear ICA, Gaussian rotations, controlled world models and reset kernels was performed during preparation. This is a preliminary novelty assessment, not an exhaustive priority claim.
+
+We do not prove that JEPA as an entire research program succeeds or fails. Our state model is fully observed up to an invertible mixing; the random coefficient is scalar and unobserved; the embedding dimension matches state dimension; there is a population Gaussian constraint; and the general negative phase result allows a nonlinear predictor. A physically meaningful orientation may also be supplied through rewards, interventions that change radius or break rotation symmetry, or labeled anchors. The exact reset example uses a mixed discrete-continuous transition. Proposition~\ref{prop:smooth} shows nonuniform near-optimal recovery even for everywhere-positive smooth transition densities, but the exact infinite observational-equivalence statement should not be automatically extended to arbitrary smooth noise laws. Finite samples, neural training, real images, and performance on real tasks have not been tested.
+
+\section{Implications and next tests}
+The formal results suggest that a mathematical foundation for predictive world models should characterize the entire conditional operator, not merely the latent marginal or its linear autoregression. Identifiability is a spectral property under stated generative assumptions; a vanishing gap does not always imply non-identifiability when the marginal constraint is exact, and a genuinely ambiguous controlled model cannot be identified by more data of the same kind.
+
+Further tests are essential before broader claims: (i) train finite-capacity encoders with exact and approximate marginal penalties across the predicted boundary; (ii) determine stability when the Gaussian constraint holds approximately rather than exactly; (iii) study action families with noncommuting, radius-changing transformations and characterize which latent gauges survive; (iv) compare empirical conditional-operator spectra in robotic control with observed linear-probe failures; (v) seek external scrutiny and a genuinely comprehensive prior-art review. At this stage the contribution is a bounded, fully specified mathematical candidate, not an established landmark.
+
+\begin{thebibliography}{99}
+\bibitem{lecun} Y. LeCun. \emph{A Path Towards Autonomous Machine Intelligence}. OpenReview, 2022. \url{https://openreview.net/pdf/315d43ba26f55357a84cec9a7ed15a6610094f79.pdf}.
+\bibitem{ijepa} M. Assran et al. Self-supervised learning from images with a joint-embedding predictive architecture. CVPR, 2023. \url{https://arxiv.org/abs/2301.08243}.
+\bibitem{klindt} D. Klindt, Y. LeCun and R. Balestriero. When Does LeJEPA Learn a World Model? NeurIPS 2026, arXiv:2605.26379v2. \url{https://arxiv.org/abs/2605.26379}.
+\bibitem{zhang} X. Zhang et al. On the Identifiability of Controlled World Models. arXiv:2607.22430v2, 2026. \url{https://arxiv.org/abs/2607.22430}.
+\bibitem{cui} J. Cui et al. A Generalization Theory for JEPA-Based World Models. arXiv:2606.27014v2, 2026. \url{https://arxiv.org/abs/2606.27014}.
+\bibitem{toso} L. F. Toso et al. Preserving Unstable Modes Through Inverse Dynamics in JEPA World Models. arXiv:2610.07540, 2026. \url{https://arxiv.org/abs/2610.07540}.
+\bibitem{hyvarinen} A. Hyv\"arinen, I. Khemakhem and R. P. Monti. Nonlinear independent component analysis for principled disentanglement in unsupervised deep learning. Patterns, 2023. \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC10591132/}.
+\bibitem{sarmanov} O. V. Sarmanov and Z. N. Bratoeva. Probabilistic properties of bilinear expansions of Hermite polynomials. Theory of Probability and its Applications 12(3), 470--481, 1967. \url{https://doi.org/10.1137/1112056}.
+\bibitem{griffiths} R. C. Griffiths. Lancaster distributions and Markov chains with multivariate Poisson--Charlier, Meixner and Hermite--Chebycheff polynomial eigenfunctions. Journal of Approximation Theory 207, 139--164, 2016. \url{https://doi.org/10.1016/j.jat.2016.02.013}.
+\bibitem{buchholz} S. Buchholz, M. Besserve and B. Sch\"olkopf. Function classes for identifiable nonlinear independent component analysis. NeurIPS 2022. \url{https://arxiv.org/abs/2208.06406}.
+\bibitem{janson} S. Janson. Gaussian Hilbert Spaces. Cambridge University Press, 1997. Gaussian chaos, Hermite polynomials and hypercontractivity.
+\end{thebibliography}
+\end{document}
