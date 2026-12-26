@@ -6,6 +6,18 @@
 
 > **研究状态：** AI 辅助研究初稿；在明确假设下给出解析证明与可复现的合成数值核验。尚未经过独立同行评审，优先权仍待全面核验，不主张证明所有 JEPA 架构可行或不可行。
 
+## 按问题选读
+
+从你关心的问题开始。第一、二篇链接到英文论文，第三至十篇链接到中文结论。下表之后的完整目录列出论文、证明审查资料和复现代码。
+
+| 研究问题 | 论文 |
+| --- | --- |
+| 预测准确时，学到的坐标是否唯一？哪些信息可以用有限维线性模型读出？ | [I · 坐标歧义](studies/JEPAPhase/manuscript.pdf) · [II · 有限维读出](studies/JEPAPhase2/extension.pdf) |
+| 预测目标是否保留了决策需要的信息？训练时允许使用整个批次会改变什么？ | [III · 决策充分性](studies/JEPALimitsV3/研究结论.md) · [IV · 批次耦合](studies/JEPABatchBoundary/研究结论.md) |
+| 在有噪声的环境中，保留决策信息要增加多少预测损失？ | [V · 决策信息的代价](studies/JEPARateDistortion/研究结论.md) · [VI · 信息容量](studies/JEPACapacity/研究结论.md) |
+| 相同的预测损失能否对应不同的信息容量？观测范围和外部参照能否消除歧义？ | [VII · 相同损失景观](studies/JEPAUniversality/研究结论.md) · [VIII · 观测阶数](studies/JEPAPredictiveOrder/研究结论.md) · [IX · 内生目标](studies/JEPAEndogenousLimits/研究结论.md) |
+| 即使对未来状态的均值预测准确，按预测距离选择行动也可能错失目标吗？ | [X · 目标规划](studies/JEPAGoalGeometry/研究结论.md) |
+
 ## 研究论文（按成果重要性及暂定级别排序）
 
 按暂定学术成果重要性及级别由高到低排列；同一级别优先列出基础性更强的成果，阶段编号仍保留原研究时间顺序。第 IX 篇排在首位，因为它给出独立于特定损失的全潜变量律障碍和修复条件；VIII 研究原始信息访问边界，VII 研究依赖几何结构的容量分离。第 X 篇位列 A+ 候选之首，因为它直接对应 LeWorldModel 的部署规划规则并给出尖锐几何遗憾定律。

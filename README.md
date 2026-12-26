@@ -6,6 +6,18 @@ Mathematical research on Joint-Embedding Predictive Architectures (JEPAs) and pr
 
 > **Research status:** AI-assisted research drafts, with analytical proofs and reproducible synthetic checks under explicitly stated assumptions. They are not peer-reviewed, do not claim historical priority, and do not establish the success or failure of every JEPA architecture.
 
+## Choose a question
+
+These links open the papers. The full catalog below also links to the source files, audits and reproduction guides.
+
+| Research question | Papers |
+| --- | --- |
+| Does accurate prediction identify unique coordinates? When can a finite linear model read them out? | [I · Coordinate ambiguity](studies/JEPAPhase/manuscript.pdf) · [II · Finite readouts](studies/JEPAPhase2/extension.pdf) |
+| Does the prediction objective preserve what a decision requires? What changes when the encoder can use the full batch? | [III · Decision sufficiency](studies/JEPALimitsV3/manuscript.pdf) · [IV · Batch coupling](studies/JEPABatchBoundary/manuscript.pdf) |
+| How much extra prediction loss does it cost to retain decision information under noise? | [V · Cost of a decision](studies/JEPARateDistortion/manuscript.pdf) · [VI · Information capacity](studies/JEPACapacity/manuscript.pdf) |
+| Can identical losses hide different information capacities? When can more observations or external reference signals resolve ambiguity? | [VII · Identical losses](studies/JEPAUniversality/manuscript.pdf) · [VIII · Observation order](studies/JEPAPredictiveOrder/manuscript.pdf) · [IX · Endogenous targets](studies/JEPAEndogenousLimits/manuscript.pdf) |
+| Can a planner predict the mean outcome exactly and still choose the action less likely to reach its goal? | [X · Goal planning](studies/JEPAGoalGeometry/manuscript.pdf) |
+
 ## Research manuscripts (ranked by provisional importance and level)
 
 Ranked by provisional scientific importance and level, with the most foundational result first within a tied level. Stage numbers retain the original research chronology. IX ranks first for its objective-independent whole-latent-law obstruction and explicit anchor repair. VIII addresses information-access limits, while VII establishes a geometry-dependent capacity separation. X ranks first among the A+ candidates for its direct connection to the deployed planning rule in LeWorldModel and its sharp geometric regret law.
