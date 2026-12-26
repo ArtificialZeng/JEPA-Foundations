@@ -1,0 +1,358 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\KL}{D_{\rm KL}}
+\newcommand{\MI}{\operatorname{I}}
+\newcommand{\Law}{\mathcal L}
+\title{Identical Predictive Landscapes, Different Information Capacities\\[4pt]
+\large Universality and a geometric architecture boundary for joint-embedding predictive learning}
+\author{Research manuscript draft for independent mathematical review}
+\date{26 December 2026}
+\begin{document}
+\renewcommand{\labelitemi}{$\bullet$}
+\maketitle
+\begin{abstract}
+Does the complete optimized affine prediction-loss landscape determine what a learned representation can communicate? We give a negative answer even for exactly isospectral stationary Markov worlds with bijectively identical affine loss landscapes, and a sharp positive capacity theorem within two geometric classes.
+For every standardized, uniformly strongly log-concave one-dimensional density with bounded log-curvature, a canonical reversible Stein diffusion admits an exact joint high-width, small-deployment-noise JEPA information frontier. Its leading coefficient is identical to the Gaussian law, for clean nonlinear, clean affine, matched noisy nonlinear and matched noisy affine predictors. We prove this using a distribution-uniform finite-time relative-entropy estimate under noisy perturbations of the host, conditional on arbitrary complementary linear coordinates. In contrast, a stationary uniformly spaced atomic host and a Gaussian task process have different exact coefficients for clean nonlinear and clean or noisy affine prediction. In particular an immigration--death Poisson host is exactly isospectral to a Gaussian Ornstein--Uhlenbeck host, including all product eigenvalue multiplicities, yet the coefficients differ. More strongly, a single class of globally nonexpansive linear encoders reaches the atomic frontier, whereas any sequence of encoders whose Lipschitz constants tend to one has zero limiting task information in the continuous class at the same order of prediction loss. A spectral tail bound locates the necessary continuous-host frequency at order noise variance inverse. Conversely smooth encoders with a finite, noise-independent Lipschitz bound achieve arbitrarily close to the continuous affine/noisy frontier. This separates prediction spectra, input geometry and architectural regularity, rather than treating them as interchangeable explanations of JEPA failure. Scope: exact population whitening, specified independent product worlds and fixed contexts, not arbitrary trained neural networks.
+\end{abstract}
+
+\section{Problem, prior work, and main conclusions}
+Joint-embedding predictive architectures (JEPAs) optimize prediction of a learned target, which can differ from fixed-target prediction \cite{chen,chenlater}. Our earlier Gaussian capacity analysis \cite{phasev,phasevi} gives a precise noise-rescaled information price. Is this price merely a Gaussian formula? Could the complete spectrum of the conditional prediction operator determine it independently of the representation geometry? And does the same encoder class necessarily work in two equally predictable worlds?
+
+The answer to the last two questions is no. Even all eigenvalues and multiplicities of the Markov operator do not determine the small-noise frontier. Atom locations and continuous host geometry are relevant to robustness of the embedding. Our example does not rely on applying different objectives, different task laws, different whitening constraints, or changing the number of output coordinates. The continuous theorem also shows the earlier Gaussian formula is not an artifact of Gaussianity: a broad class of non-Gaussian smooth stationary diffusions has precisely that formula.
+
+The information bottleneck and predictive rate--distortion prescribe information constraints \cite{ib,prd}; predictive state representations and bisimulation study behavioral sufficiency \cite{psr,bisim}. Here the constraint is the optimized endogenous-target squared prediction loss. Klindt, LeCun and Balestriero \cite{klindt} establish Gaussian uniqueness under stationary additive-noise dynamics and exact Gaussian distribution matching, a different constraint from our population whitening and non-additive Stein diffusion. Nicollier et al. \cite{nicollier} already show that latent manifold geometry and compatible distribution matching determine identifiability; we address the separate quantitative noisy-deployment information frontier and exhibit identical abstract spectra with unequal frontiers. Levy et al. \cite{closure} characterize feature-set predictive closure under entropy constraints, including correlated factors; our independent product assumption does not subsume their setting. Gaussian state-dependent communication and state estimation, lattice dirty-paper coding, Stein kernels and weighted Poincare inequalities are classical \cite{stateamp,stateest,costa,erez,goodlattice,saumard}. The contribution claimed here is the coupling to the JEPA structural loss, the non-Gaussian entropy localization and the sharp contrast under isospectral host dynamics, not those classical tools or a general theorem about all controlled systems.
+
+\section{Worlds, prediction loss, and theorem}
+A host \(\mu\) is a centered variance-one real distribution. \(A=(A_i)_{i=1}^d\sim\mu^{\otimes d}\) and \(B\sim N(0,I_d)\) independently. A fixed finite family of contexts \(e\) has weights \(w_e>0,\sum w_e=1\). Each context has the same stationary marginal and independent product transitions with host operator \(P_e\) and Gaussian task autoregression of correlation \(0<b_e<a_e<1\). The host operator is self-adjoint, positive semidefinite, fixes constants, sends \(x\) to \(a_e x\), and on the orthogonal complement of \(\{1,x\}\) has norm strictly below \(a_e\). Let \(T_e=P_e^{\otimes d}\otimes K_{b_e}^{\otimes d}\) act on input functions, zero mean when specified. We use two classes.
+\begin{enumerate}
+\item \textbf{Continuous:} \(\mu(dx)=Z_\mu^{-1}e^{-V(x)}dx\), \(V\in C^2\), \(0<m_0\le V''\le M_0<\infty\). Let \(L\) be the nonnegative self-adjoint operator of the closed form \(\mathcal E(g)=\E[\tau(A_1)|g'(A_1)|^2]\), where \(\tau\) is the Stein kernel below. Use \(P_e=\exp(-t_eL)\), \(t_e=-\log a_e\). We prove the asserted host spectral hypotheses.
+\item \textbf{Atomic:} \(\mu\) is supported on a translate of \(h\mathbb Z\), \(h>0\), with finite second moment (standardized as above), and \(P_e\) obeys the stated spectral assumptions. The Poisson example below has the complete Gaussian OU spectrum.
+\end{enumerate}
+An arbitrary measurable shared encoder \(f:\R^{2d}\to\R^d\) has \(Z=f(A,B)\), \(\E Z=0,\E ZZ^\top=I_d\). The same map gives \(Z'_e\) at each target state. Deployment is \(W=Z+\sigma G\) with independent standard Gaussian \(G\). The optimized prediction risk \(J_e=\inf_h d^{-1}\E\norm{Z'_e-h(\text{input})}^2\) uses one of four head classes:
+\begin{center}
+\begin{tabular}{cllcc}
+\toprule
+Class & Training input & Head & \(\nu_e\) & continuous coefficient\\
+\midrule
+N & clean \(Z\) & measurable & 0 & \(a_e^2\)\\
+A & clean \(Z\) & affine & 0 & \(2a_e^2\)\\
+M & noisy \(W\) & measurable & 1 & \(2a_e^2\)\\
+L & noisy \(W\) & affine & 1 & \(2a_e^2\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+The total \(J=\sum w_eJ_e\), reference \(b_\sigma=\sum w_e[1-a_e^2/(1+\sigma^2)^{\nu_e}]\), noiseless floor \(b_0=\sum w_e(1-a_e^2)\), and rate \(R_f=d^{-1}\MI(B;W)\) define the capacity
+\[
+ \mathcal C_{d,\sigma}(\lambda)=\sup_{f:J\le b_\sigma+\lambda\sigma^2} R_f,\qquad\lambda\ge0.
+\]
+For the atomic theorem we restrict to N, A, L, for which this reference is appropriate; M is discussed separately.
+
+\begin{theorem}[Two exact capacity laws]\label{main}
+With the above hypotheses, set \(\Gamma=\sum w_e\gamma_e\), where
+\[
+\begin{array}{c|ccc}
+ &N&A,L&M\\ \hline
+\text{continuous}&a_e^2&2a_e^2&2a_e^2\\
+\text{atomic}&a_e^2-b_e^2&2a_e(a_e-b_e)&\text{not asserted}
+\end{array}
+\]
+Then in each covered class
+\[
+ \boxed{\displaystyle
+ \lim_{\substack{d\to\infty\\ \sigma\downarrow0}}\mathcal C_{d,\sigma}(\lambda)
+ =\frac12\log(1+\lambda/\Gamma).}
+ \tag{1}
+\]
+The cutoffs on \(d,\sigma\) are independent. For all widths, \(\inf_fJ=b_\sigma+o(\sigma^2)\) uniformly; hence every \(o(\sigma^2)\)-near-optimal encoder has \(R_f\to0\). Equivalently the asymptotic normalized excess risk needed for rate \(R>0\) is \(\Gamma(e^{2R}-1)\). In the atomic case the upper construction is a single linear map with global Lipschitz constant one. In the continuous case, if all heads are A, L or M, the same capacity supremum is approached with smooth globally Lipschitz encoders whose bound is independent of \(d,\sigma\) at each fixed strictly subcritical rate and price slack.
+\end{theorem}
+
+\begin{theorem}[Exact isospectral counterexample]\label{isospectral}
+Fix \(a_e,b_e\) and use either the Gaussian OU host or the standardized stationary Poisson immigration--death host of any mean \(\vartheta>0\). For every \(d\) the joint conditional operators have identical full spectra, including the product eigenvalue multiplicities and a common unitary equivalence for the contexts. For A and L the common unitary maps all exactly white encoder frames bijectively and preserves the full optimized affine loss at every noise variance, not only its optimum or spectrum. The task-centered subspace is also carried to itself by the task-factor identity map. For N, A, L the coefficients in (1) are nevertheless strictly different because \(b_e>0\). Thus neither eigenvalues nor the abstract Hilbert-space operators of prediction, by themselves, determine the deployment-noisy capacity.
+\end{theorem}
+
+\begin{theorem}[Architecture and frequency boundary]\label{reg}
+In the continuous class, suppose \(J\le b_\sigma+K\sigma^2\) with fixed \(K\), and \(R_f\ge R>0\). Let \(L_f\) be a global Euclidean Lipschitz bound, and let \(H_M\) project on host-generator energies greater than \(M\) (acting as identity in task variables). For any widths as \(\sigma\downarrow0\):
+\begin{enumerate}
+\item If \(\limsup L_f\le1\), such a positive rate is impossible. In fact with \(\delta=(L_f^2-1)_++C_K\sigma^2\) and \(\delta<1\),
+\[
+ R_f\le C\{\sigma^{4/3}+\delta\log(e/\delta)\}.
+ \tag{2}
+\]
+\item For every cutoff \(M=M(\sigma)\ge1\) with \(M\sigma^2\to0\),
+\[
+ \liminf\frac{\norm{H_M F}_{F}^2}{d\sigma^2}\ge e^{2R}-1,
+ \tag{3}
+\]
+where \(F\) is the orthonormal frame of coordinate functions of \(f\). In particular some \(c,c'>0\) depending on \(R,K\) and the fixed model satisfy \(\norm{H_{c/\sigma^2}F}_{F}^2\ge c'd\sigma^2\) for all sufficiently small \(\sigma\). For every \(r>0\), the host generator energy \(\norm{L_d^{r/2}(I-P_1)F}_F^2/d\) is then at least \(c'c^r\sigma^{2-2r}\), allowing infinity. For a Gaussian host and integer \(r\ge2\) this also forces the corresponding squared Euclidean host derivative norm per coordinate to be \(\Omega(\sigma^{2-2r})\).
+\end{enumerate}
+The atomic linear construction has none of this host-frequency requirement. Equation (2) is necessary, not an exact capacity law for prescribed fixed Lipschitz bound \(L>1\).
+\end{theorem}
+
+For \(B\sim N(0,I_d)\), requiring mean-square reconstruction distortion at most \(D\in(0,1)\) per coordinate in the average sense implies rate at least \(\frac12\log(1/D)\). The atomic linear construction attains this Gaussian bound asymptotically, so its excess price is \(\Gamma(D^{-1}-1)\). The continuous theorem attains the same rate--distortion expression using standard Gaussian source coding, as detailed below. The corresponding future task conditional MSE at one evaluation correlation \(b_{\rm t}\) is \(1-b_{\rm t}^2+b_{\rm t}^2D\). These are average MSE requirements, not claims about each decision task or closed-loop policies.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.93\linewidth]{geometry_frontiers.pdf}
+\caption{Exact asymptotic frontiers for one context (\(a=0.8,b=0.6\)). Identical operator spectra in Gaussian and Poisson worlds do not imply identical prices. The right panel shows the linear code's atomic rate approaching the capacity while its Gaussian-host rate vanishes. Curves are analytic or elementary one-dimensional bounds, not trained-network experiments.}
+\label{fig:frontier}
+\end{figure}
+
+\section{Canonical diffusion and an isospectral atomic pair}
+\begin{lemma}[Stein diffusion and strict spectral gap]\label{stein}
+For the continuous host the kernel \[\tau(x)=p(x)^{-1}\int_x^\infty yp(y)\,dy\] is positive with \(1/M_0\le\tau\le1/m_0\). Its closed form has eigenvalues \(0,1,\ell_2,\ldots\) counted with multiplicity, with \(\ell_2>1\) and tending to infinity; the spaces for eigenvalues 0 and 1 are respectively constants and the linear coordinate. \(P_e\) is a stationary reversible Markov operator.
+\end{lemma}
+\begin{proof}
+The kernel is positive by centering and positivity of the density. For either increasing function \(g(x)=x-V'(x)/M_0\) or \(g(x)=V'(x)/m_0-x\), \(\E g=0\), so its upper-tail integral is nonnegative. (The conditional means on the upper and lower tail are ordered.) Integration of \(V'p=-p'\) gives the bounds. Integration by parts yields \(\E[A_1 g(A_1)]=\E[\tau g']\) on the form domain; thus \(Lx=x\). For completeness the weighted Poincare inequality used here is classical \cite{saumard}; it follows directly from the positive covariance kernel \(k(x,y)=F_\mu(\min(x,y))[1-F_\mu(\max(x,y))]\). For smooth compactly supported functions, indicator integration gives \(\operatorname{Var}(g)=\iint k(x,y)g'(x)g'(y)\,dx\,dy\). Its row integral is \(\int_x^\infty yp(y)dy=p(x)\tau(x)\) by centering. Hence
+\[
+ \mathcal E(g)-\operatorname{Var}(g)
+ =\tfrac12\iint k(x,y)|g'(x)-g'(y)|^2\,dx\,dy\ge0.
+\]
+Approximation in the weighted Sobolev norm extends the identity (use the row integral and Cauchy--Schwarz). Equality for nonzero variance requires constant derivative since \(k>0\). The form is a conservative symmetric Dirichlet form: contractions decrease energy, and the constant has zero energy. Its semigroup is Markov by the Dirichlet form construction. The form is comparable to the usual weighted derivative form. Under \(g\mapsto g\sqrt p\), the latter on compactly supported smooth functions is \(\int |(g\sqrt p)'|^2+(V'^2/4-V''/2)|g\sqrt p|^2\). The potential is bounded below and grows quadratically at infinity; a form-bounded sequence is precompact by the compact Sobolev embedding on bounded intervals and this tail bound. Thus the resolvent is compact. The spectral theorem, Poincare inequality and equality condition give the asserted eigenvalues. No probabilistic assertion about a discretization of the diffusion is needed.
+\end{proof}
+For the product host let \(L_d=\sum_{j=1}^dL^{(j)}\). It acts only on \(A\), with product eigenbasis, and \(P_1\) denotes the orthogonal projection onto \(\operatorname{span}\{A_1,\dots,A_d\}\) with constant task coefficients. Its orthogonal complement in mean-zero input space has \(T_e\) operator norm at most \(\rho_e=\max(a_e^2,a_e^{\ell_2},b_e)<a_e\). The projection \(H_M=\mathbf 1_{\{L_d>M\}}\) commutes with \(T_e\), and \(\norm{T_e H_M}\le e^{-t_eM}\). For a vector \(u\), 
+\[
+ \E\norm{\nabla_A u}_F^2\le M_0\norm{L_d^{1/2}u}_F^2.                 \tag{4}
+\]
+Finite spectral truncations have the derivative bound in (4) even with arbitrary task-dependent coefficients, by tensor expansion and form closure.
+
+\paragraph{Proof of Theorem \ref{isospectral}, spectral assertion.}
+A Poisson count \(N\sim\operatorname{Pois}(\vartheta)\) evolves by binomial thinning with probability \(a_e\), plus independent \(\operatorname{Pois}(\vartheta(1-a_e))\) immigrants. It is stationary and reversible: the old and new counts are a shared Poisson component plus two independent identically distributed lost/gained components. The generating functions \(G_z(n)=e^{-\vartheta z}(1+z)^n\) satisfy
+\[
+ \E G_z(N)G_w(N)=e^{\vartheta zw},\qquad
+ P_eG_z=G_{a_e z}.
+\]
+Their Taylor coefficients are orthogonal eigenfunctions, eigenvalues \(a_e^j\), starting at constant and centered count. They are complete since a function orthogonal to all coefficients has \(\E[g(N)G_z(N)]=0\) identically, by Cauchy--Schwarz and the entire Poisson exponential series. Expansion at \(z=-1\) forces each \(g(n)p(n)=0\). Standardized \(A_1=(N-\vartheta)/\sqrt\vartheta\) is supported on a lattice. The normalized Gaussian Hermite basis gives the identical eigenvalues, also simultaneously for all contexts. Tensor with the identity on Gaussian task functions to obtain the common unitary equivalence for every \(d\). The unitary takes constants to constants, maps the host-linear frame to its counterpart, and intertwines the task-centered projection. Each exactly white encoder is an arbitrary finite orthonormal frame of centered real \(L^2\) functions, so the unitary acts bijectively on all such encoders (up to almost-sure equality). For affine heads the risks depend only on \(F^*T_eF\), via \(1-\norm{F^*T_eF}_F^2/[d(1+\sigma^2)^{\nu_e}]\); these matrices and every loss are exactly preserved. The nonlinear-head landscapes need not be preserved, since an abstract unitary need not preserve the \(\sigma\)-fields generated by a frame. The capacity contrast follows from the two proven coefficients. For one affine context the ratio of continuous to atomic prices at the same information rate is \(a/(a-b)\), unbounded over fixed worlds as \(b\uparrow a\) (the gap is positive in each world). This is equality of abstract operators, not a pointwise isometry respecting Euclidean noise.
+
+\section{A finite-time entropy estimate without Gaussian invariance}
+The Gaussian-specific entropy localization in \cite{phasevi} is insufficient when a rotated non-Gaussian host is conditioned on complementary coordinates. We instead prove an estimate that works for such conditional densities.
+\begin{lemma}[Finite-time perturbed-host entropy]\label{ent}
+Suppose \(X\in\R^k\) has density \(p\propto e^{-U}\) with \(m_0I\preceq\nabla^2U\preceq M_0I\), independently of a side variable \(V_0\); the density may depend on an additional conditioned variable independent of \(V_0\). Let \(u(X,V_0)\) be square-integrable with square-integrable weak derivatives in \(X\). Write \(A_0=\E\norm u^2\), \(B_0=\E\norm{\nabla_Xu}_F^2\), \(Y_s=X+u+\sqrt{s}N\) for independent Gaussian \(N\), and \(D(s)\) for expected KL of its conditional law relative to \(q_s=p*\varphi_s\). For \(0<t\le T\le \min(1,1/(2M_0))\),
+\[
+ D(t)\le\frac{A_0}{2T}+C_{M_0}(A_0T+kT^2)+\frac{3B_0}{2}\log(T/t).       \tag{5}
+\]
+All constants are independent of dimension, and the inequality holds after averaging over the additional conditioning variable. In particular conditional mutual information is bounded by this KL.
+\end{lemma}
+\begin{proof}
+Condition on both variables. Let \(\rho=-\nabla U\) and \(\rho_s=\nabla\log q_s\). Integration by parts against compact smooth vector fields in \(X,N\) yields
+\[
+ \nabla\log p_{Y_s}(Y_s)=
+ \E[\rho(X)+s^{-1/2}J_u(X)^\top N\mid Y_s].
+\]
+Indeed transfer the derivative of the test field through \(X+u\) and then transfer the \(J_u\) term to the independent noise; the sign is fixed by \(\E[\rho(X)\phi(X)]=-\E[\nabla\phi(X)]\). Gaussian smoothing and Sobolev approximation justify this for weak derivatives. Relative Fisher information is bounded by three times the sum of \(\E\norm{\rho(X)-\rho(Y_s)}^2\), \(\E\norm{\rho(Y_s)-\rho_s(Y_s)}^2\), and \(B_0/s\) (conditional Jensen). The first is at most \(M_0^2(A_0+ks)\). For any \(y\), the posterior \(X'\) of the reference observation \(X+\sqrt{s}N=y\) has Hessian of its negative log-density at least \((m_0+s^{-1})I\). Its covariance trace is at most \(ks\) by the classical Brascamp--Lieb variance inequality \cite{bl}; its mean minus \(y\) equals \(s\rho_s(y)\). Consequently
+\[
+ \norm{\rho_s(y)-\rho(y)}
+ \le M_0(\sqrt{ks}+s\norm{\rho_s(y)})
+ \le 2M_0(\sqrt{ks}+s\norm{\rho(y)}).
+\]
+Also \(\E\norm{\rho(X)}^2=\E\Delta U(X)\le k M_0\) and
+\(\E\norm{\rho(Y_s)}^2\le2kM_0+2M_0^2(A_0+ks)\).
+These show relative Fisher at most \(C_{M_0}(A_0+ks)+3B_0/s\). The distributions both evolve by heat convolution, so the derivative of relative entropy is minus half relative Fisher; this follows by differentiating \(\int p_s\log(p_s/q_s)\) and integrating by parts. On positive time intervals smoothing and finite second moments justify truncation and passage to the limit. Conditional on \(X\), comparing equal-variance Gaussian shifts gives \(D(T)\le A_0/(2T)\) by data processing. Integrating the Fisher bound proves (5), averaging afterward. The KL-to-reference decomposes into mutual information plus marginal KL with the same additional conditioning variable.
+\end{proof}
+
+\begin{lemma}[Entropy of a nearly identity predictable host]\label{enthost}
+For a full orthogonal rotation \(X=OA\) of a continuous product host, let \(u(X,B)\) satisfy \(A_0/d=O(\sigma^2)\), \(B_0/d=O(\sigma^2)\), uniformly in width. Then
+\[
+ h(X+u+\sigma^2 N\mid B)\ge h(X)-o(d).
+ \tag{6}
+\]
+If only \(A_0/d=O(\sigma^2)\), then \(h(X+u+\sigma N)\le h(X)+o(d)\).
+\end{lemma}
+\begin{proof}
+The rotated product density \(p\) has the same curvature bounds. In (5) choose \(t=\sigma^4,T=\sigma\), giving \(D(t)/d=O(\sigma+\sigma^2|\log\sigma|)\). Convexity of \(U\) gives \(q_t(y)\le p(y)\exp(t\norm{\nabla U(y)}^2/2)\) by averaging the tangent bound on \(p(y-\sqrt tN)\). Thus the cross entropy against \(q_t\) is at least \(h(X)-\sqrt{M_0d A_0}-O(t[d+A_0+dt])\), using the score bound from the preceding proof and the zero mean of noise. Subtract \(D(t)\) to get (6). For the upper bound, compare the distribution to \(p\) by nonnegative KL; the upper Taylor bound on \(U\) yields cross entropy at most \(h(X)+\sqrt{M_0d A_0}+(M_0/2)(A_0+d\sigma^2)\). These estimates are uniform in dimension and do not assume the perturbed map is injective.
+\end{proof}
+
+\section{Spectral localization and information converse}
+Regard the coordinate functions of \(f\) as an isometry \(F:\R^d\to L_0^2(A,B)\), \(F^\ast F=I\). Put
+\[
+ E_1=\norm{(I-P_1)F}_F^2,\quad C_e=F^\ast T_eF,\quad
+ E_B=\norm{(I-P_A)F}_F^2,
+\]
+where \(P_A\) is conditional expectation given \(A\). The operators are self-adjoint positive. For every width
+\[
+ a_e^2d-\norm{T_eF}_F^2\ge(a_e^2-\rho_e^2)E_1,\quad
+ a_e I-C_e\succeq (a_e-b_e)F^\ast(I-P_A)F.                 \tag{7}
+\]
+The first follows by orthogonal top-space decomposition; the second by the bound \(b_e\) on the task-centered subspace, and \(a_e\) on the entire centered space. In particular
+\(a_e^2d-\norm{T_eF}_F^2\ge(a_e^2-b_e^2)E_B\).
+For a clean measurable head the risk is \(1-d^{-1}\norm{\E[T_ef\mid Z]}_2^2\). For affine heads it is \(1-\norm{C_e}_F^2/[d(1+\sigma^2)^{\nu_e}]\), and for matched noisy head it is \(1-\norm{\E[T_ef\mid W]}_2^2/d\). These are orthogonal projection identities. All risks are at least \(1-a_e^2\), so if \(J\le b_\sigma+K\sigma^2\), (7) implies \(E_1/d\le C_K\sigma^2\), with a constant of any fixed positive-weight context. The background code is feasible at the reference by choosing scalar affine predictors. The rough genie bound
+\[
+ R_f\le \tfrac12\log(1+E_B/(d\sigma^2))\le\tfrac12\log(1+E_1/(d\sigma^2))       \tag{8}
+\]
+uses \(I(B;W)\le I(B;W\mid A)\), maximum Gaussian entropy with the second moment of \(f-\E[f\mid A]\), and independent noise. It gives uniform rate boundedness.
+
+\begin{lemma}[High-frequency necessity in the continuous class]\label{tail}
+With \(E_1/d\le C_K\sigma^2\), take any output projection \(G_*\) of rank \(g=d-b\), \(b/d=O(\sigma^2)\). For \(M\ge1\) put \(E_{H,g}=\norm{H_M F G_*}_F^2\). If \(M\sigma^2\to0\), 
+\[
+ R_f\le o(1)+\frac12\log\left(1+\frac{E_{H,g}}{d\sigma^2(1-\sqrt{M\sigma^2})}\right).        \tag{9}
+\]
+For fixed small \(\delta=M\sigma^2\in(0,1)\), the error is bounded by
+\(C_K(\sqrt\delta+\delta\log(1/\delta)+\sigma^2)+O(\sigma^2\log(1/\sigma))\).
+\end{lemma}
+\begin{proof}
+Rotate outputs to good coordinates. The coefficient \(U_g\) of the linear host obeys \(U_g U_g^\top\preceq I_g\) by whitening. Its rectangular polar decomposition \(U_g=P_g O_g\) has \(O_g\) orthonormal rows (extend on null singular spaces). Let \(X=O_g A\), and \(A_\perp\) be the remaining rotated coordinates. Conditional on \(A_\perp\), \(X\) has a density with the same curvature bounds: the Hessian is the restriction of the rotated product Hessian. Unlike the Gaussian case these components need not be independent, but \(B\) remains independent of the whole host. Write good coordinates as \(X+u+v\), \(v=H_M F_g\), \(u=(P_g-I)X+(I-H_M)(I-P_1)F_g\) in vector notation. Orthogonality yields \(\E\norm u^2\le2E_1\), since \((1-s)^2\le1-s^2\) when \(0\le s\le1\). By (4), truncation and restriction of derivatives to \(X\), \(\E\norm{\nabla_Xu}_F^2\le 2M_0 M E_1\).
+Split deployment noise into independent parts of variance \(t=\sigma^2\sqrt\delta\) and \(\sigma^2-t\); let \(Y=X+u+\sqrt tN_1\). Apply (5) conditional on \(A_\perp\) with \(T=\sigma^2/\sqrt\delta\) (for \(M\ge1\), \(T\le\sigma\)). Then
+\[
+ d^{-1}I(B;Y)\le d^{-1}I(B;Y\mid A_\perp)
+ \le C_K(\sqrt\delta+\delta\log(1/\delta)+\sigma^2),
+\]
+where \(T^2=\sigma^4/\delta\le\sigma^2\). Give \(Y\) as auxiliary information to the upper bound, not the actual decoder. Since remaining noise is independent of all inputs and \(Y\), conditional Gaussian maximum entropy gives
+\(I(B;W_g)\le I(B;Y)+(g/2)\log(1+E_{H,g}/[g(\sigma^2-t)])\).
+The discarded \(b\) white coordinates add at most \((b/2)\log(1+\sigma^{-2})\), again by independent Gaussian noise. Use \(g\log(1+x/g)\le d\log(1+x/d)\) and divide by \(d\).
+\end{proof}
+
+\paragraph{Continuous structural and affine lower bounds.}
+For any \(M\) the structural loss \(p_e^{\rm str}=(a_e^2d-\norm{T_eF}_F^2)/d\) is at least \((a_e^2-e^{-2t_eM})\norm{H_MF G_*}_F^2/d\). For the affine projection one has
+\[
+ a_e^2d-\norm{C_e}_F^2
+ = d p_e^{\rm str}+\norm{(I-FF^\ast)T_e F}_F^2.
+\]
+Take \(G_*\) the intersection of good output eigenspaces \(C_e\ge(a_e-\epsilon)I\) for the affine contexts, with fixed \(0<\epsilon<\min a_e\). Each bad codimension is \(O_{\epsilon,K}(d\sigma^2)\) from the affine price and the bound on \(J-b_0\). On the intersection \(C_e^2\succeq(a_e-\epsilon)^2 G_*\) (as operators on the entire output). Applying \(H_M\) to the missing-range defect gives \(T_eH_M F-H_MFC_e\). Hence, for any \(0<\eta<1\),
+\[
+ \norm{(I-FF^\ast)T_e F}_F^2\ge
+ (1-\eta)(a_e-\epsilon)^2 E_{H,g}-\eta^{-1} e^{-2t_e M} E_1.
+ \tag{10}
+\]
+This uses \(\norm{U-V}^2\ge(1-\eta)\norm U^2-\eta^{-1}\norm V^2\). Use (9) with fixed \(M\), then take width/noise limits, \(M\to\infty\), \(\eta,\epsilon\downarrow0\); (7)--(10) give the clean nonlinear coefficient \(a_e^2\) and the affine coefficient \(2a_e^2\). For noise-trained affine heads divide the affine defect by \(1+\sigma^2\), which leaves the normalized limit unchanged.
+
+\paragraph{Matched noisy nonlinear lower bound.}
+For a full output polar alignment \(X=OA\), \(H=T_e f/a_e=X+u\). Here \(A_0/d=O(\sigma^2)\) by (7); \(B_0/d=O_e(\sigma^2)\) by (4) and the operator bound \(\norm{L_d^{1/2}P_e^{\otimes d}}\le \sup_{\ell\ge0}\sqrt\ell e^{-t_e\ell}\). This applies to the residual \(r=(I-P_1)f\); the remaining linear discrepancy has derivative energy bounded by \(E_1\). Hence \(\tilde H=H+\sigma^2N\) has conditional entropy at least \(h(X)-o(d)\) by (6). Also \(W=X+(f-X)+\sigma G\) has entropy at most \(h(X)+o(d)\) by that lemma. Independent auxiliary noise gives
+\[
+ I(\tilde H;W\mid B)\le I(A;W\mid B)
+ =h(W)-h(\sigma G)-dR_f.
+\]
+Subtract this from \(h(\tilde H\mid B)\) to obtain
+\(h(\tilde H\mid W,B)\ge h(\sigma G)+dR_f-o(d)\).
+The entropy upper bound for a vector with given mean-square error (conditional Gaussian maximum entropy, then Jensen) implies
+\[
+ d^{-1}\E\norm{H-\E[H\mid W]}^2
+ \ge \sigma^2\exp(2R_f-o(1))-\sigma^4.
+\]
+Indeed giving \(B\) to the estimator only reduces error, and independent auxiliary noise adds exactly \(d\sigma^4\) to that conditional error. The loss is \(1-a_e^2+p_e^{\rm str}+\mathrm{MMSE}(T_ef\mid W)/d\). Subtract \(1-a_e^2/(1+\sigma^2)\); the structural coefficient and this separate conditional-estimation coefficient each contribute \(a_e^2(e^{2R}-1)\) along a subsequence \(R_f\to R\). The entropy reference h(X) cancels exactly, explaining why Gaussianity is not required. The two defects are orthogonal, not two bounds on the same error.
+
+Summing weighted contexts proves \(\liminf (J-b_\sigma)/\sigma^2\ge\Gamma(e^{2R}-1)\) along all bounded-price sequences with convergent rate. This includes the case of arbitrary changing widths, since all error bounds were uniform. Rate compactness (8) supplies such subsequences. Taking \(R=0\) gives the asserted uniform optimum up to \(o(\sigma^2)\), using the feasible background reference. The exact continuum upper is next.
+
+\section{A common smooth-host coding construction}
+We give enough details to specify achievability in the independent-cutoff sense. Fix \(P>e^{2R}-1\) and a strict coding-rate slack. Choose a \(k\)-dimensional quantization-good lattice \(\Lambda\) with bounded symmetric Voronoi cell \(\mathcal V\), scaled so its uniform variable \(U\) has \(\E\norm U^2/k=P\). Existence of such lattices with normalized second moment \(G_\Lambda=P/\operatorname{vol}(\mathcal V)^{2/k}\to1/(2\pi e)\) is classical \cite{goodlattice,erez}. Put \(\gamma=P/(1+P)\). The torus channel with Haar codewords \(v\) and noise \((\gamma-1)U+\gamma N\) reduced modulo \(\Lambda\) has mutual information at least
+\[
+ \log\operatorname{vol}(\mathcal V)-h((\gamma-1)U+\gamma N)
+ \ge k\log(1+P)/2-(k/2)\log(2\pi eG_\Lambda).
+\]
+The first inequality uses that reduction modulo a lattice decreases differential entropy (the discarded cell index has nonnegative conditional discrete entropy). The variance bound proves the second. Choose \(k\) large and then a fixed block length \(m\) a multiple of \(k\), and a deterministic code over the product torus with maximal error as small as desired at a rate strictly between \(R\) and the lower channel bound. For example the information-density threshold random-coding proof uses independent Haar codewords, the law of large numbers and a union bound, followed by expurgation. The input density of the compact channel is smoothed by Gaussian noise, so the needed integrability holds.
+
+For mutual information, take \(\lfloor e^{mR'}\rfloor\) equiprobable messages from one Gaussian task coordinate at \(R'>R\) below the chosen coding rate; Fano gives at least \(mR\) information with enough slack. (For the average Gaussian distortion assertion use instead a finite deterministic Gaussian rate--distortion source code with rate \(R'>\frac12\log(1/D)\) and strict distortion slack. Such codes follow from the standard Gaussian rate--distortion theorem \cite{shannon}; clip the reconstruction vectors to a ball of radius \(C\sqrt m\) with fixed \(C>1\). Clipping cannot hurt when the Gaussian source lies in this ball, and its tail contribution per coordinate vanishes by Gaussian concentration. A channel error changes the expected block distortion by \(O(\sqrt{p_{\rm err}}+p_{\rm err})\) via Cauchy--Schwarz, the uniformly bounded fourth moment of \(\norm B/\sqrt m\) and bounded reconstruction norms. Use maximal channel error or the same unconditional error bound.) Let \(v(B)\) be the chosen torus word. Set
+\[
+ \hat Z=A+\sigma x_\sigma,\qquad
+ x_\sigma=[v(B)-\gamma A/\sigma]_{\Lambda^{m/k}} .
+ \tag{11}
+\]
+No external dither is used. For a fixed full-rank lattice and any integrable host density, the fractional part of \(cA\) modulo the lattice converges to Haar in total variation as \(c\to\infty\). Proof: for a compactly supported continuous density the periodization sum divided by \(c^m\) converges uniformly by Riemann sums; approximate a general density in \(L^1\). Translation by any torus word preserves the bound. Applying this conditional on \(B\) proves joint TV convergence of \((B,x_\sigma)\) to independent task and uniform cell coordinates. Then
+\[
+ [\gamma(\hat Z+\sigma G)/\sigma] =
+ [v(B)+(\gamma-1)x_\sigma+\gamma G].
+\]
+The fixed finite block decoder therefore has the designed error plus \(o(1)\); correction energy is \(m\sigma^2(P+o(1))\).
+
+Center and whiten exactly by \(f=\Sigma_\sigma^{-1/2}(\hat Z-\E\hat Z)\). Since \(x_\sigma\) is bounded for the fixed block, \(\Sigma_\sigma\to I\). A decoder can undo the linear transformation, giving noise covariance \(\sigma^2\Sigma_\sigma\) whose standardized law converges in TV to independent standard Gaussian. Bounded-error decoding and Fano persist. The residual energy \(E_1\le m\sigma^2(P+o(1))\), as linear-background projection cancels \(A\).
+
+For each \(e\), \(\norm{T_e x_\sigma}_2\to0\) on the fixed block: any finite host spectral family has each conditional-on-\(B\) coefficient tending uniformly to zero by the same periodization proof, applied to the signed integrable host density times the basis function. The torus correction has zero mean in Haar. The infinitely many remaining terms are damped by at most \(e^{-t_eM}\), so first take \(\sigma\to0\), then \(M\to\infty\). Compactness of one-dimensional generator and finite block ensure finitely many modes below any fixed cutoff. Centering, subtracting the linear projection and whitening retain the \(o(\sigma)\) bound on \(T_e r\).
+
+For affine heads the scalar predictor \(a_e Z\) or \(a_e W/(1+\sigma^2)\) gives excess at most \(2a_e^2\sigma^2(P+o(1))\) by \(\tr C_e=a_e(m-E_1)+\tr\langle r,T_e r\rangle\) and the last decorrelation estimate; the same predictor is allowed for M. For N, approximate (11) after whitening by an injective measurable encoder at pointwise scale \(o(\sigma)\) before rewhitening. To construct it, partition the range into cubes of arbitrarily small diameter, and inject each preimage measurably into a line segment inside its cube, using the standard Borel isomorphism theorem. Rewhitening is invertible and tends to identity as the perturbation tends to zero. Choose its size so the additional \(L^2\) correction is \(o(\sigma)\) and TV effect of noisy deployment is \(o(1)\) via the KL bound for Gaussian shifts. The clean predictor can then recover the full input state and attain \(1-\norm{T_eF}_F^2/m\). Its excess is at most \(a_e^2\sigma^2(P+o(1))\). This microinjection is measurable, not a continuous invertibility claim.
+
+For the smooth-encoder claim when no head is N, replace the bounded periodic cell correction for each of the finitely many codewords by smooth periodic convolution, preserving its zero Haar mean; approximate the finite indicator functions of message preimages in \(L^1(P_B)\) by a smooth partition of unity (convolve the indicators with a nonnegative compact mollifier on \(\R^m\)). Both deviations can be made arbitrarily small in \(L^2\) at fixed block size, uniformly for sufficiently small \(\sigma\), by uniform periodization and boundedness. Thus the change in the standardized added correction has arbitrarily small second moment, and Gaussian-shift TV controls decoding error; rate slack persists. The power changes arbitrarily little and decorrelation still holds by the zero Haar mean. The host derivative of \(A+\sigma\psi(A/\sigma,B)\) is \(I+\partial_1\psi\), and its task derivative is \(\sigma\partial_2\psi\); both are bounded uniformly in \(\sigma\), since the finitely many smoothed functions have bounded derivatives. The same holds after exact whitening. A fixed finite composition of smooth convolutions suffices; no quantitative parameter-count claim is made.
+
+Repeat the fixed \(m\)-block across width, using the background code on the at most \(m-1\) remainder; the encoder remains exactly white by independence. The remainder contributes reference cost or better (use scalar affine), and for average distortion its contribution vanishes as \(d\to\infty\). The global Lipschitz bound in the smooth case is the maximum of the block bounds, not their sum. Given slack, first choose the block and all approximation parameters, then \(\sigma\) small enough for the block, and \(d\) large enough for the remainder. This proves the joint, not iterated, upper bound. Let \(P\downarrow e^{2R}-1\) and use strict price slack. Capacity at zero budget follows from the converse and nonnegative available rate. This completes the continuous part of (1).
+
+\section{Atomic worlds: sharp converse and linear achievability}
+No differentiability or smooth density is needed for this part. For N the structural task-centered bound after (7) and (8) immediately give a price coefficient at least \(a_e^2-b_e^2\).
+
+For A or L use the same common good output projection \(G_*\) as before, with bad codimension \(O_{\epsilon,K}(d\sigma^2)\). Let \(E_{B,g}=\norm{(I-P_A)FG_*}_F^2\). On each context's good eigenspace the diagonal spectral expression \(a_e^2-q_i^2=(a_e-q_i)(a_e+q_i)\) is at least \((2a_e-\epsilon)(a_e-q_i)\). All other contributions are nonnegative. Since \(G_*\) is contained in that space, (7) implies
+\[
+ a_e^2d-\norm{C_e}_F^2
+ \ge (2a_e-\epsilon)(a_e-b_e)E_{B,g}.
+\]
+For the good coordinates give \(A\) to the information upper bound and use (8) on those coordinates; the discarded directions contribute at most \((b/2)\log(1+\sigma^{-2})=o(d)\). Thus \(R_f\le o(1)+\frac12\log(1+E_{B,g}/(d\sigma^2))\). All lower bounds can use the common \(E_{B,g}\). Sum contexts, let \(\epsilon\downarrow0\), and account for the noisy affine factor \(1/(1+\sigma^2)\). This gives exactly the claimed atomic coefficients as lower bounds for every measurable white encoder; a few high-task-energy coordinates cannot evade the coefficient because their information capacity is negligible at this scale.
+
+To attain the bound, for fixed \(P>0\) and \(\sigma^2P<1\) use the scalar separable linear encoder
+\[
+ Z=\sqrt{1-P\sigma^2}\,A+\sigma\sqrt P\, B.                 \tag{12}
+\]
+Whitening is exact and its global operator norm is one. Let \(c=\sqrt{1-P\sigma^2}\). From \(W=c A+\sigma(\sqrt P B+G)\), round to the lattice \(c(\xi+h\mathbb Z)\), where \(\xi\) is the host lattice offset. The inferred count differs by the nearest-integer rounding of an independent centered Gaussian of variance \(\sigma^2(1+P)/(c^2h^2)\). Its error probability, entropy and second moment tend to zero exponentially up to polynomial factors as \(\sigma\to0\) (sum the elementary Gaussian tail bound over nonzero integer magnitudes; entropy follows from, e.g., the Gibbs comparison with weights \(e^{-\alpha |j|}\) with \(\alpha\) of order \(\sigma^{-2}\)). Consequently
+\[
+ I(B;W\mid A)=\tfrac d2\log(1+P),\quad
+ I(B;W)\ge I(B;W\mid A)-H(A\mid W),
+\]
+where \(H(A\mid W)\le d H(\text{rounding error})=o(d)\). The lattice host has finite entropy by finite second moment and comparison with an integer discrete Gaussian. The corresponding upper bound is the conditional genie inequality. Rounding then subtracting \(c A\) and using the scalar Gaussian MMSE estimator of \(B\) achieves distortion \(1/(1+P)+o(1)\) per coordinate; the error from a wrong rounded count after division by \(\sigma\) is exponentially small.
+
+For affine heads \(C_e=[a_e(1-P\sigma^2)+b_eP\sigma^2]I\), proving the exact upper coefficient \(2a_e(a_e-b_e)P\) with the correct noisy baseline. For a clean nonlinear head \(T_e f=a_ec A+b_e\sigma\sqrt P B\) and rounding from clean \(Z\) estimates \(A\) with the same exponentially small error variance (now Gaussian variance \(P\sigma^2\)). The predictor \(b_e Z+(a_e-b_e)c\,\hat A\) therefore estimates \(T_e f\) with mean-square error \(o(d\sigma^2)\). The structural cost is exactly \((a_e^2-b_e^2)P\sigma^2\) per coordinate. All contexts share (12). The reference is an attainable lower bound in these head classes; thus the uniform optimum statement follows as well. Sending \(P\downarrow e^{2R}-1\) with strict slack proves (1) in the atomic case and completes Theorem \ref{isospectral}.
+
+For M in an atomic host the reference for an optimal noisy nonlinear head is instead \(1-a_e^2+o(\sigma^2)\) because rounding recovers the host. In a single context, structural bound gives at least \((a^2-b^2)P\), \(P=e^{2R}-1\); (12) with nonlinear rounding and scalar Gaussian estimation gives at most \(P(a^2-b^2P/(1+P))\) after subtracting that reference. We do not claim this interval is sharp or transfer the continuous M coefficient. This open intermediate problem differs from the proved N/A/L comparison.
+
+\section{Proof of the architecture boundary}
+In the continuous class use full polar alignment \(f=P_0 OA+r\), \(u=f-OA\), \(\E\norm u^2\le2E_1\). Stein integration by parts yields
+\[
+ \sum_{i=1}^d \E[\tau(A_i)\langle\partial_i f,Oe_i\rangle]=\tr P_0 .
+\]
+The column norms of the host Jacobian are at most \(L_f\), \(\E\tau=1\), and \(\norm{Oe_i}=1\). Hence
+\[
+ \E\sum_i\tau(A_i)\norm{\partial_i(f-OA)}^2
+ \le d(L_f^2+1)-2\tr P_0
+ \le d(L_f^2-1)+2E_1.
+\]
+By \(\tau\ge1/M_0\), \(B_0/d\le M_0[(L_f^2-1)_++2E_1/d]\), valid for weak derivatives of Lipschitz maps. Apply (5) with \(t=\sigma^2,T=\sigma^2/\delta\), where \(\delta=(L_f^2-1)_++C_K\sigma^2\). To ensure \(T\) is small enough while retaining the same estimate, take \(C_K\) larger than \(2M_0+1\). The terms \(A_0/d=O(\sigma^2)\), \(A_0T/d=O(\sigma^2)\) are controlled, but the crude \(T^2\) term may not vanish when \(\delta=O(\sigma^2)\). To avoid this, take \(T=\min(\sigma^{2/3},\sigma^2/\delta)\). Then \(A_0/(dT)=O(\sigma^{4/3}+\delta)\), \(T^2\le\sigma^{4/3}\), and \(\log(T/t)\le\log(1/\delta)\). This proves (2) and the claimed no-positive-rate result. The Gaussian finite-time lemma independently gives the stronger \(O(\sigma^2+\delta\log(e/\delta))\) remainder. No rigidity of all non-Gaussian nonexpansive maps is assumed.
+
+Equation (3) follows from (9) with \(G_*=I\). Choose \(\delta=c>0\) so small that the explicit error in (9) is below \(R/2\); rearrange to get \(c'>0\) times \(d\sigma^2\) beyond \(M=c/\sigma^2\). The generator moment inequality is the spectral theorem. In the Gaussian case \(L_d\) has integer Hermite degree eigenvalues, and derivative Parseval gives falling factorial degree weights \(j(j-1)\cdots(j-r+1)\) for the summed squared derivatives of order \(r\). For \(j>c/\sigma^2\) and small enough \(\sigma\) these are bounded below by \((c/(2\sigma^2))^r\). This proves the curvature obstruction. The smooth construction (11) at fixed slack has bounded first derivative and derivatives of order \(r\ge2\) at most block constants times \(\sigma^{1-r}\), so in the Gaussian case these necessary derivative exponents are sharp for affine/noisy heads. This is an input-frequency and regularity claim, not a lower bound on parameter count.
+
+\begin{corollary}[Readout regularity: a sharp resolution exponent]\label{readout}
+In either geometry and any covered head family, suppose \(J\le b_\sigma+K\sigma^2\) with fixed \(K\), and a downstream vector readout \(g:\R^d\to\R^d\) is globally \(L_g\)-Lipschitz. Its task reconstruction distortion satisfies
+\[
+ d^{-1}\E\norm{B-g(W)}^2\ \ge\ 1-2L_g\sqrt{E_B/d}.
+\]
+Thus improving on the prior MSE by a fixed amount requires \(L_g=\Omega(\sigma^{-1})\) even in the atomic world where a linear nonexpansive encoder suffices. Conversely, for any fixed average distortion \(D\in(0,1)\) and any strictly supercritical normalized price \(\lambda>\Gamma(D^{-1}-1)\), readouts with \(L_g=O(\sigma^{-1})\) attain that distortion in the joint limit, in the continuous class and the covered atomic class. These are Euclidean Lipschitz bounds for the fixed-scale vector reconstruction target, not for an arbitrarily rescaled score.
+\end{corollary}
+\begin{proof}
+Couple \(W_0=\E[f\mid A]+\sigma G\) with \(W\) using the same noise; \(W_0\) is independent of \(B\). Then \(\E\langle B,g(W_0)\rangle=0\) and Cauchy--Schwarz gives \(|\E\langle B,g(W)\rangle|/d\le L_g\sqrt{E_B/d}\). Discard the nonnegative \(\E\norm{g(W)}^2/d\) term in the squared-error expansion. The price bound implies \(E_B/d\le E_1/d=O_K(\sigma^2)\).
+
+For the atomic upper use the periodic sawtooth residual of \(W\) modulo its host lattice of spacing \(ch\), with \(c=\sqrt{1-P\sigma^2}\). Replace its jumps by smooth interpolation on, say, the outermost quarter of each cell, retaining agreement with the original residual near the cell center. This periodic function is globally Lipschitz with a constant independent of \(\sigma\), and bounded by a fixed multiple of \(h\). The probability that \(\sigma(\sqrt P B+G)\) lies outside the central interval decays exponentially, so applying the scalar MMSE coefficient \(\sqrt P/[\sigma(1+P)]\) to the smoothed residual changes distortion by \(o(1)\), via the Gaussian tail and second moments. Choose \(P>D^{-1}-1\) within strict slack.
+
+For the continuous upper, the proof of (11) uses a fixed block with finitely many reconstruction codewords. The decoder on the compact product torus may be replaced by a smooth periodic approximation to its bounded piecewise constant output in \(L^2\) of the limiting noisy torus distribution. This law has a bounded density on the compact torus by Gaussian smoothing. Convolution approximates in Lebesgue \(L^2\), with the output remaining bounded; TV convergence then transfers the expected squared change for all sufficiently small \(\sigma\). Cauchy--Schwarz and the distortion slack transfer the reconstruction guarantee, also after whitening is undone. Its argument is an affine transform scaled by \(1/\sigma\), so the resulting global Lipschitz bound is \(O(1/\sigma)\) in the fixed block. Repeating blocks and using a constant prior readout on the remainder preserves the bound across widths. For N the injective microperturbation changes noisy observations in TV by \(o(1)\); the same bounded smooth downstream readout has the distortion guarantee. All choices are made before sending \(\sigma\) to zero.
+\end{proof}
+
+\section{Interpretation, limitations and review targets}
+The same abstract conditional Hilbert-space spectrum can support different robust embedding capacities. The Gaussian and Poisson comparison isolates the reason: a continuous host with full density hides microscopic changes from any sufficiently regular low-frequency encoder. A lattice host is locally distinguishable at vanishing noise, so a small linear task signal is accessible after rounding. This implies spectra cannot be a complete invariant of a predictive architecture under Euclidean deployment noise. It also explains precisely why the non-Gaussian theorem is not just a new host-specific counterexample. The low-price nonexpansive barrier in the continuous class is sharp in the sense of a separation from the atomic frontier and noise-independent finite-Lipschitz achievability with slack; it is not an exact boundary for a fixed arbitrary \(L>1\).
+
+The strongest current restrictions are the independent product factorization, common exactly white shared encoder, fixed spectral gaps, specified noise model and fixed finite contexts. Adaptive action choices, state-dependent observation formation, batch-normalized end-to-end networks, finite parameter complexity and optimization by SGD are not proved. The continuous law depends on reversible Stein diffusions with bounded log-curvature, not every continuous distribution. The atomic theorem uses a common lattice and Gaussian task dynamics; mixtures and singular continuous hosts, arbitrary nonlinear atomic noisy heads, and coupled noisy rollouts remain separate problems. The isospectral pair shows an obstruction to a purely spectral universal characterization, not an impossibility of broader geometry-aware characterizations.
+
+The companion numerical verifier checks selected finite statements: exact coefficient curves, Gaussian relative entropy and posterior estimates, standardized non-Gaussian Stein kernels and covariance-form identities, Poisson thinning/Charlier eigenfunctions, and the explicit linear atomic code versus the Gaussian linear code. It does not constitute formal verification or demonstrate optimal neural training. The proofs are the claim. This is an AI-assisted mathematical research draft, not an externally refereed theorem or a claim of historical standing.
+
+\begin{thebibliography}{99}
+\bibitem{chen} T. Chen, Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation Learning. \url{https://arxiv.org/abs/2612.26987}.
+\bibitem{chenlater} T. Chen, What Does a Predictive Objective Select? Learning by Prediction, Paper I and public open problems. \url{https://github.com/jsmy-CTH/predictive-representations/tree/main/questions}
+\bibitem{phasev} The Price of Decision Information in Joint-Embedding Predictive Architectures. Review draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPARateDistortion}
+\bibitem{phasevi} The Information Capacity of Joint-Embedding Predictive Architectures. Review draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPACapacity}
+\bibitem{ib} Tishby, N., Pereira, F. C. and Bialek, W., The information bottleneck method. \url{https://arxiv.org/abs/physics/0004057}
+\bibitem{prd} S. Marzen and J. Crutchfield, Predictive Rate-Distortion for Infinite-Order Markov Processes. \url{https://arxiv.org/abs/1412.2859}. See subsequent correction on operational interpretation.
+\bibitem{psr} Littman, M., Sutton, R. and Singh, S., Predictive representations of state. NeurIPS 2001.
+\bibitem{bisim} N. Ferns, P. Panangaden and D. Precup, Metrics for Finite Markov Decision Processes. \url{https://arxiv.org/abs/1207.4114}.
+\bibitem{klindt} D. Klindt, Y. LeCun and R. Balestriero, When Does LeJEPA Learn a World Model? \url{https://arxiv.org/abs/2605.26379v2}.
+\bibitem{nicollier} L. Nicollier et al., Beyond Gaussian Worlds: Latent Geometry Matters for JEPAs. \url{https://arxiv.org/abs/2609.21656}.
+\bibitem{closure} M. Levy, A. Lidayan and Y. Goldberg, Predictive Closure: A Set-Level Characterization of JEPA's Feature Selection. \url{https://arxiv.org/abs/2610.27364}.
+\bibitem{stateamp} Kim, Y.-H., Sutivong, A. and Cover, T., State amplification. IEEE Trans. Inf. Theory 54 (2008), 1850--1859. \url{https://arxiv.org/abs/cs/0703005}
+\bibitem{stateest} Sutivong, A., Chiang, M., Cover, T. and Kim, Y.-H., Channel capacity and state estimation. IEEE Trans. Inf. Theory 51 (2005), 1486--1495. \url{https://doi.org/10.1109/TIT.2005.844108}
+\bibitem{costa} Costa, M., Writing on dirty paper. IEEE Trans. Inf. Theory 29 (1983), 439--441.
+\bibitem{erez} Erez, U. and Zamir, R., Achieving \(\frac12\log(1+\mathrm{SNR})\) on the AWGN channel with lattice encoding and decoding. IEEE Trans. Inf. Theory 50 (2004), 2293--2314.
+\bibitem{goodlattice} Erez, U., Litsyn, S. and Zamir, R., Lattices which are good for (almost) everything. IEEE Trans. Inf. Theory 51 (2005), 3401--3416.
+\bibitem{saumard} Saumard, A., Weighted Poincare inequalities, concentration inequalities and tail bounds related to the Stein kernels in dimension one. \url{https://arxiv.org/abs/1804.03926}
+\bibitem{bl} Brascamp, H. and Lieb, E., On extensions of the Brunn--Minkowski and Prekopa--Leindler theorems, including inequalities for log concave functions. J. Funct. Anal. 22 (1976), 366--389.
+\bibitem{shannon} Shannon, C. E., Coding theorems for a discrete source with a fidelity criterion. IRE National Convention Record 7 (1959), 142--163.
+\end{thebibliography}
+\end{document}
