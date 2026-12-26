@@ -1,0 +1,323 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\Law}{\mathcal L}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\KL}{D_{\rm KL}}
+\newcommand{\one}{\mathbf{1}}
+\title{The Endogenous-Target Identification Barrier\\[4pt]
+\large Objective-independent impossibility and minimal anchored repair for predictive world models}
+\author{Research manuscript draft for independent mathematical review}
+\date{26 December 2026}
+\begin{document}
+\renewcommand{\labelitemi}{$\bullet$}
+\maketitle
+\begin{abstract}
+Is the failure of a learned-target predictive objective an artifact of squared error, finite horizons or a particular predictor? We identify a stronger obstruction: the complete interventional law of the learned latent process need not determine whether the representation contains the information required to predict the raw future or choose an optimal action. In fully observed controlled worlds with an autonomous innovation process and an independent, genuinely action-dependent component, delaying the innovation input to every encoder preserves every finite-horizon latent interventional law, including the distribution of latent-adaptive exploration. Yet a delayed representation is independent of the current innovation, even given its complete latent history. In a shift-closed class, every optimizer or minimizing sequence of \emph{any} objective depending only on these laws therefore has an equally good counterpart at chance on a fixed task. Finite-state bounded-window and saturated-bottleneck versions avoid relying solely on infinite-history inputs. For continuous Euclidean bottlenecks matched to predictive dimension, we prove a quantitative factorization rigidity using Brouwer degree; it transfers the obstruction to near-sufficient Lipschitz encoders and stable readouts. We then characterize a repair. In finite controlled worlds, fixed future-target mean prediction separates every possible transition law if and only if the anchors affinely span the entire outcome simplex; rank deficiency can make a task with oracle success one indistinguishable from chance even with all horizons. In contrast, for each fixed world, a single generic scalar separates its finitely many predictive states, and a frozen logarithmic-dimensional random sketch simultaneously certifies the conditional-law error of every deterministic or stochastic encoder, even selected after the sketch. The latter scale is optimal at constant distortion for worst-case uniform certificates. These certificates imply finite-horizon control guarantees with explicit coverage conditions, and show why finite-weight auxiliary objectives and hard predictive certificates are different. We distinguish mean prediction from proper distributional scoring, and derive a sharp geometric calibration constant for task-specific comparison anchors under a one-pair budget. The impossibility concerns endogenous latent-only criteria in specified admissible encoder classes, not all possible JEPAs, and the repair requires external outcome information.
+\end{abstract}
+
+\section{Introduction: objective selection, rather than another counterexample}
+A central difficulty of joint-embedding prediction is that both the representation and the target being predicted can change. A smaller prediction loss can result from better information about the future, but also from choosing an easier target. Prior work establishes striking failures for specified white self-prediction and LeJEPA objectives~\cite{chen,chen2}. Our previous studies give sharp task-information prices, geometric and observation-order distinctions under explicit models~\cite{phasev,phasevi,phasevii,phaseviii}. None of those conclusions by itself answers whether selecting a different scoring rule or optimizing the \emph{entire} latent trajectory could universally fix the problem.
+
+The theorem pursued here is about what \emph{any} objective measurable with respect to the complete family of latent interventional laws can guarantee. Such a family can be much richer than a squared-loss JEPA: it includes probability laws of every horizon, any number of jointly computed latent targets, and active exploration whose feedback consists of the latents. A time delay changes the semantics of the latent relative to the physical clock, without changing those laws in a specified stationary innovation model. This produces a symmetry of the whole learning criterion rather than a special minimum of one loss.
+
+The positive question is equally important. We distinguish exact identification in a fixed world, uniform robustness for that world, and a guarantee uniform over all worlds \emph{after} a target has been fixed. These are different quantifiers, and they require different numbers of fixed targets. The repair uses a task-independent but external, calibrated prediction target. It can be much smaller than the raw outcome dimension for one fixed finite world, without pretending that a learned target automatically has this property.
+
+Fixed-target conditional projections and finite state separation, as well as the symmetry of affine self-prediction under time reversal, are already studied in Chen~\cite{chen,chen2}. Predictive state representations, bisimulation and value equivalence are classical accounts of sufficient behavioral information~\cite{psr,bisim,value}. Random cumulants have been used to mitigate collapse and learn predictive features~\cite{lyle,lelan}; Johnson--Lindenstrauss and simultaneous clustering-cost preservation are classical~\cite{jl,cluster}. We do not claim those ingredients or the abstract theory of sufficient statistics as new. Our proposed contribution is the stronger whole-latent-law no-go, its continuous saturated-dimension version with quantitative rigidity, and a precise comparison and repair of the three anchor quantifiers with one certificate valid across representation selection and control.
+
+\section{The class of criteria}
+An encoder \(f\) maps observed state \(X_t\) to \(Z_t\). A criterion is called \emph{endogenous-law-only} if its optimized population value and its admissibility constraints depend on the encoder only through the family
+\[
+ {\cal L}_f=\{\,\Law(Z_0,\ldots,Z_H\mid {\rm do}(a_0,\ldots,a_{H-1})):H\ge0,\ a_{0:H-1}\,\}.
+ \tag{1}
+\]
+The action labels are retained. The same definition can apply to a tuple of context/target encoder maps, collecting all their outputs jointly. Independent auxiliary randomness may be included. In this form the criterion is a functional of the laws, not necessarily a sum of expectations, and can involve unrestricted optimized predictors, general distributional losses, all rollouts, negative sampling, exact marginal Gaussianity when feasible, or batch penalties whose input law is determined by (1). Every parameter-dependent statistic not determined by (1) is excluded; examples include a norm penalty on the encoder's weights that distinguishes implementations, an anchored raw outcome, an asymmetric raw view operation that does not commute with the construction, and external rewards.
+
+An equivalence of (1) is stronger than equality of any one loss, and does not say that learning algorithms accessing additional raw observations have identical transcripts. An admissible encoder class must contain the paired maps constructed below. We state this closure requirement explicitly. Our theorem includes infinite possible horizons but finite-dimensional laws suffice; no assumption that the latent process is Markov is needed.
+
+\section{A universal obstruction by delay}
+Let \(U_t\) for \(t\in\mathbb Z\) be iid uniform on \([q]=\{1,\ldots,q\}\), \(q\ge2\) (a continuous version is given later). Define the autonomous history
+\[
+ H_t=(U_t,U_{t-1},U_{t-2},\ldots).
+\]
+Let \(C_t\) be a second, finite or standard Borel controlled Markov factor with initial law independent of \(U\) and independent transition innovations, kernel \(L_a(c,\cdot)\). The action set is \([q]\); different actions may have genuinely different effects on \(C\). The \emph{observed}, fully Markov raw state is \(X_t=(H_t,C_t)\); generate \(H_{t+1}\) by inserting a fresh \(U_{t+1}\), generate \(C_{t+1}\) by \(L_{a_t}\). Initial histories have their stationary product distribution, even with deterministic nonstationary open-loop actions. We make no total-variation mixing claim for the entire infinite history state.
+
+Define the fixed goal reward, \emph{not supplied to the endogenous training criterion}, by
+\[
+ r(X_{t+1},a_t)=\one\{a_t=U_t\}.
+ \tag{2}
+\]
+It is a known bounded function of the next raw state (its second innovation coordinate) and the action. A full-state controller succeeds with probability one; the control factor may also be used by other tasks. The raw future deterministically contains \(U_t\), so an encoder which cannot recover it is also not sufficient to predict every raw future observable. Denote by \(\mathsf S\) the operation deleting the first history coordinate.
+
+\begin{theorem}[Universal delayed-encoder equivalence]\label{delay}
+For any shared measurable encoder \(f\) and delay \(\ell\ge1\), set
+\[
+ f^{(\ell)}(h,c)=f(\mathsf S^\ell h,c).
+ \tag{3}
+\]
+Then \({\cal L}_{f^{(\ell)}}={\cal L}_f\), with equality for all fixed action words and all horizons. Under every causal feedback policy whose input consists only of latent observations and previously chosen actions (and independent randomization), the full latent--action law is also equal. Under deployment of \(f^{(\ell)}\), \(U_t\) is independent of that policy's complete accessible history at decision \(t\); the value for (2) is exactly \(1/q\), and the optimal squared loss for reconstructing the next raw lag symbol in one-hot coordinates is \(1-1/q\).
+
+Consequently in every nonempty admissible class closed under (3), for every endogenous-law-only objective, \emph{each} encoder has an equivalent chance-performing encoder. Every attained optimum has such an optimum; every minimizing sequence has such a minimizing sequence, even if its infimum is not attained. This remains true for a tuple of endogenous encoder maps delayed simultaneously. The choice of predictor class, loss, latent marginal law, horizon, or batch size cannot remove the equivalence while (1) and the closure condition hold.
+\end{theorem}
+\begin{proof}
+For a fixed action word, the full path of \(C\) is independent of the iid innovation path \(U\). The joint law of \(H_0,\ldots,H_H\) equals the joint law of \(H_{-\ell},\ldots,H_{H-\ell}\) by stationarity; keep the same \(C_0,\ldots,C_H\). Applying the same map pointwise proves equality of all latent interventional laws. For feedback based on the latents, a fixed action word contributes its interventional latent law times the product of the policy's sequential action kernels on that realized latent history. This causal factorization follows by recursively simulating the system, or by first conditioning on the independent random seeds of the policy. Summing over finite action words transfers equality to feedback experiments. No observation of the actual payoff is included in this argument.
+
+Under the delayed representation, at each time \(s\le t\) the autonomous argument contains only innovations indexed at most \(s-\ell\). Initially \(C_0\) is independent; subsequent \(C\) values depend only on earlier latent actions and independent transition innovations. Induction implies that the history of latents and actions through the current decision is measurable in the innovations indexed \(\le t-\ell\), initial control state and independent noises. Therefore the fresh \(U_t\) is uniform independent of the chosen action. Its conditional one-hot mean is the uniform vector, giving squared error \(1-1/q\), whereas the full state predicts it exactly. Equal laws preserve every functional and constraint in (1). Applying (3) to each member of a minimizing sequence proves the last assertion without an existence assumption.
+\end{proof}
+This is a fixed-world, all-criteria result under a shift-closed encoder class. It does not just say two worlds are observationally equivalent, or that an encoder can fail at a particular stationary point. In particular the complete interventional latent law can be information-rich about the genuinely controlled \(C\)-factor and still be irrelevant to the chosen raw task. The proof does not require that the learned predictor is Markov or that its rollout is untied. On the other hand, a reward, an external physical time-dependent target, or a feedback policy reading the raw state may distinguish the paired maps; these are genuine changes to the criterion.
+
+\subsection{Finite observed states}
+\begin{corollary}[Finite bounded-window world]\label{window}
+Replace the history by a finite window \(H_t^{(L+1)}=(U_t,\ldots,U_{t-L})\), \(L\ge1\). The raw controlled world is fully observed and finite when \(C\) is finite. Let the encoder class consist of arbitrary functions of \(C_t\) and any fixed contiguous window of at most \(L\) consecutive innovation coordinates within \(H_t^{(L+1)}\), subject to constraints determined by (1). For every such encoder and every endogenous-law-only objective there is an equally good chance-performing encoder for (2). In particular whenever an optimum exists there is a bad optimum, even though \(f(X_t)=U_t\) is a feasible raw predictive task code in an unconstrained sufficiently large output alphabet.
+\end{corollary}
+\begin{proof}
+If the window starts at lag at least one the encoder is already blind. Otherwise shift its contiguous window back one step, which fits by the \(L+1\) buffer size. Its joint path law and independence are exactly as in Theorem \ref{delay}, under both fixed actions and latent feedback. The finite window is Markov, not a partially observed clock.
+\end{proof}
+The class restriction here is on the raw window, not the depth or complexity of the functions within it. For unrestricted finite-window encoders of the entire \(L+1\) buffer, naive shifting may require an unobserved coordinate; we do not silently assume that closure.
+
+A second finite construction removes the window restriction but saturates the predictive bottleneck. Take raw state \(X_t=(U_t,U_{t-1},C_t)\), where \(C_{t+1}\sim L_{a_t}(\cdot)\) is genuinely action-dependent but independent of \(C_t,U_t\), with every \(L_a\) having full support. Raw transitions depend only on \(U_t,a_t\). With each action intervened and positive state support in training, a deterministic representation \(f\) is \emph{raw-predictively sufficient} if for every \(a\), the conditional law of \(X_{t+1}\) given \(X_t,a\) factors through \(f(X_t),a\). Because the next lag is \(U_t\) deterministically, this holds iff \(U_t\) is a function of \(f(X_t)\).
+
+\begin{theorem}[Tight finite bottleneck]\label{finite}
+In this controlled world, let the code alphabet have at most \(q\) symbols and allow all deterministic encoders satisfying any constraints depending only on (1). Suppose a globally minimizing encoder is raw-predictively sufficient. Then another admissible global minimizer has exactly the same complete latent interventional law and chance control for (2). Equivalently, no attained endogenous-law-only objective in this class can have every global minimizer raw-predictively sufficient. This is nonvacuous: the current-innovation encoder alone is raw-predictively sufficient and fits the bottleneck (when the constraints admit it).
+\end{theorem}
+\begin{proof}
+If \(f\) is sufficient, the nonempty sets of code symbols it uses for distinct \(U_t\) are disjoint. There are \(q\) such sets and at most \(q\) symbols. Hence each is a singleton, and \(f(X_t)=h(U_t)\) for a bijection to its range. The code \(h(U_{t-1})\) is admissible and has equal laws by iid stationarity, so it has exactly the minimizing objective. Its complete history under latent-adaptive feedback is independent of \(U_t\), as before. If no minimizer is sufficient, the all-minimizers guarantee also fails.
+\end{proof}
+The same counting argument works for deterministic finite encoders with entropy budget \(H(Z)\le H(U_t)=\log q\), because exact recovery of \(U_t\) implies \(H(Z)=H(U_t)+H(Z\mid U_t)\), hence \(H(Z\mid U_t)=0\). For larger alphabets unrestricted finite-window representations may include both current and past; the theorem is not a statement that every finite-width network obeys a discrete entropy constraint.
+
+\section{Continuous predictive dimension and a quantitative rigidity}
+The finite alphabet is not essential when the latent dimension matches the dimension of the predictive quotient and recovery must be stable. This is distinct from manifold-compatible distribution matching and linear identifiability studied by Nicollier et al. and Klindt et al. \cite{nicollier,klindt}. Let \(U_t\) be iid uniform on the cube \(Q=[0,1]^d\). Let \(C_t\) take values in another compact cube \(D_C\), with strictly positive densities bounded below for \(C_{t+1}\sim L_{a_t}(\cdot)\), independent of current state. The observed Markov state is \(X_t=(U_t,U_{t-1},C_t)\); the next lag is \(U_t\). The nuisance domain \(D=Q\times D_C\) is path connected. Use continuous encoders \(f:Q\times D\to\R^d\). A stable sufficient code must recover \(U_t\) by a continuous readout \(g\), since the lag is a deterministic future observable. Conversely recovery is sufficient for the raw transition in this model. Equality a.s. for a full-support input law and continuous maps extends to pointwise equality.
+
+\begin{lemma}[Quantitative saturated-dimension factorization]\label{rigid}
+Let \(D\) be path connected, let \(f:Q\times D\to\R^d\) be continuous and uniformly \(L_f\)-Lipschitz in the \(Q\)-coordinate, and let \(g:\R^d\to\R^d\) be continuous. Suppose for all \(u,v\),
+\[
+ \norm{g(f(u,v))-u}\le\eta.
+\]
+If \(\eta=0\), \(f(u,v)=h(u)\), with \(h\) continuous and injective. For \(0<\eta<1/8\), uniformly in all \(u,v,v_0\),
+\[
+ \norm{f(u,v)-f(u,v_0)}\le(8\sqrt d+2)L_f\eta.                 \tag{4}
+\]
+No differentiability, Lipschitz inverse, or approximation of Jacobians is assumed here.
+\end{lemma}
+\begin{proof}
+For exact recovery, for every fixed \(v_0\) the map \(u\mapsto f(u,v_0)\) on the open cube is continuous injective and has open image by invariance of domain. At fixed interior \(u\), changing \(v\) a little stays in that image by continuity; the recovered value \(u\) forces the same output \(f(u,v_0)\). Thus \(f(u,\cdot)\) is locally constant and, by connectedness, constant. Extend to the boundary by continuity.
+
+For the approximate case first fix \(u_0\) at distance at least \(4\eta\) from \(\partial Q\) and a nuisance coordinate \(v_0\). Take the open ball \(B=B(u_0,4\eta)\subset Q\) and \(F(u)=f(u,v_0)\). On the boundary, \(\norm{g(F(u))-u_0}\ge3\eta\), so the straight-line homotopy from \(g\circ F\) to the identity avoids \(u_0\) there. Its Brouwer degree on \(B\) at \(u_0\) is one. Consequently there exists \(z\) with \(g(z)=u_0\) and \(\deg(F,B,z)\ne0\). We detail this standard composition step to avoid assuming that \(F\) is an embedding. Uniformly approximate \(F,g\) on the relevant compact sets by smooth maps, and choose a nearby regular value of the smooth \(g\) (by Sard's theorem). The composite degree stays one by the strict boundary gap. Its degree is the sum of the degrees of the first map at the finitely many relevant regular preimages under the second map, each weighted by the local orientation of that preimage. Thus one preimage has nonzero degree. The preimages in the image of \(\bar B\) lie in a common compact set; pass to a subsequence. Its limit \(z\) satisfies \(g(z)=u_0\), hence \(z\notin F(\partial B)\). Local constancy and homotopy invariance of degree under the uniform approximations yield \(\deg(F,B,z)\ne0\). This argument uses the standard additivity and homotopy properties of Brouwer degree~\cite{degree}.
+
+Since nonzero degree entails membership in the image, pick \(u_1\in B\) with \(F(u_1)=z\). Then \(\norm{u_1-u_0}\le\eta\). The curve \(F\) applied to the segment \(u_1\) to \(u_0\) has \(g\)-image within \(2\eta\) of \(u_0\), so it never intersects \(F(\partial B)\). Hence \(\deg(F,B,F(u_0))\ne0\) by local constancy along the curve. Now let \(v\) follow any path in \(D\) from \(v_0\) to the chosen nuisance value. The curve \(f(u_0,v)\) also cannot intersect \(F(\partial B)\), since its \(g\)-image stays within \(\eta\) of \(u_0\). Its degree relative to \(F,B\) therefore stays nonzero. It follows that \(f(u_0,v)=F(u')\) for some \(u'\in B\), and the two decoder errors give \(\norm{u'-u_0}\le2\eta\). Lipschitzness of \(F\) gives the bound \(2L_f\eta\) at \(u_0\). For an arbitrary \(u\in Q\), clip it into \([4\eta,1-4\eta]^d\), moving it by at most \(4\sqrt d\,\eta\); two encoder Lipschitz inequalities prove (4).
+\end{proof}
+
+\begin{corollary}[Continuous endogenous obstruction]\label{cont}
+In the continuous cube world above, for continuous encoders into \(\R^d\), every attained optimum that is stable raw-predictively sufficient has an equally good delayed optimum lacking the current \(U_t\). It suffices that the class admits the paired map \(h(U_{t-1})\) whenever it admits \(h(U_t)\) and that the constraints are endogenous-law-only. The irreducible squared reconstruction error of the delayed code for the next lag is the total prior variance \(d/12\), whereas the full-state code and sufficient encoder have zero error. This remains true with arbitrary stationary marginal constraints on the code that the original map satisfies.
+\end{corollary}
+\begin{proof}
+Lemma \ref{rigid} forces a continuous sufficient encoder to be \(h(U_t)\). The delayed encoding \(h(U_{t-1})\) has identical latent path laws under fixed actions and feedback but is independent of the current innovation. The squared-error claims follow by conditional expectation. If the exact optimum is not sufficient the all-optima guarantee has already failed.
+\end{proof}
+This rigidity depends on saturated Euclidean dimension and a continuous recovery map. It is not valid for arbitrary measurable injections into a real coordinate, or for overcomplete embeddings which can retain additional nuisance coordinates. It is not a claim that actual natural data form a cube; the theorem gives a specific continuous obstruction with no finite-alphabet hypothesis.
+
+\begin{corollary}[Hard Gaussian matching does not identify the clock]\label{gauss}
+Replace iid cube innovations by iid \(U_t\sim N(0,I_d)\), take the nuisance domain connected with full-support training law, and take continuous \(d\)-coordinate encoders with exact standard-Gaussian output constraint. In the finite-dimensional observed state \((U_t,U_{t-1},C_t)\) with action-dependent fresh \(C\) independent of \(U\), any globally optimal encoder with a continuous exact readout of the next lag has an equally optimal standard-Gaussian delayed code with no current innovation information and reconstruction error \(d\). The guarantee fails for every endogenous-law-only criterion with a class admitting the paired map. Indeed the exact factorization argument of Lemma \ref{rigid} applies on the open domain \(\R^d\) with no boundary clipping; stationarity gives equality for the delayed map, and its Gaussian marginal follows from equality of laws. The feasible current code \(U_t\) already meets the exact matching constraint.
+\end{corollary}
+This extension uses a deterministic lag coordinate in the transition and a bottleneck matched to the \emph{predictive} factor dimension, not the dimension of the entire raw state. It does not contradict linear-identifiability theorems for distribution-matched LeJEPA under distinct additive-noise and matched-world assumptions \cite{klindt}.
+
+\subsection{Near-optimal landscape symmetry and stable readouts}
+Suppose the input law on \(Q\times D\) has a density at least \(c>0\) on a compact cube of full dimension \(m\) (as in this model under a full-support training control distribution). Let \(f,g\) be globally \(L_f,L_g\)-Lipschitz and write \(E=\E\norm{g(f(X))-U}^2\). The error function is \((L_fL_g+1)\)-Lipschitz. If its maximum is \(\eta\), on a ball of radius \(\eta/[2(L_fL_g+1)]\) it is at least \(\eta/2\); the portion of this ball within a cube has volume bounded below by a dimension-dependent constant times the radius to the power \(m\), for small radius. Thus uniformly for small \(E\),
+\[
+ \eta \le C_{m,c}[(L_fL_g+1)^m E]^{1/(m+2)}.                 \tag{5}
+\]
+For bounded \(L_f,L_g\), (4) and (5) imply \(f(U,V,C)\) is uniformly close to \(h(U)=f(U,v_0,c_0)\). The map \(\tilde f(U,V,C)=f(V,U,C)\) is then uniformly close to \(h(V)\). This swap is an allowed operation, for example in the class of all maps with a fixed Lipschitz bound on the Euclidean product domain. The finite-horizon interventional latent laws of \(h(U_t)\) and \(h(U_{t-1})\) coincide; all corresponding laws of \(f,\tilde f\) are therefore close in a coupling metric. With a per-time sup metric on latent paths the distance is at most twice the uniform approximation error, for each fixed horizon and action word. Any criterion with uniformly continuous dependence on a fixed finite family of those laws (or suitably summable uniformly continuous terms) differs by \(o(1)\) between \(f\) and \(\tilde f\). This is a conditional regularity statement, not equality for arbitrary discontinuous objectives.
+
+For every readout of \(\tilde f(X_t)\) with a fixed Lipschitz bound \(L_r\), clip its output to \(Q\), which cannot increase squared error. Its output differs uniformly by \(o(1)\) from the same readout of \(h(V_t)\); the latter is independent of \(U_t\). Thus its error is at least \(d/12-o(1)\). In particular a sequence of regular near-sufficient, near-optimal encoders can have swapped near-optimal counterparts with this nonvanishing stable prediction gap. An unrestricted discontinuous decoder might recover information hidden at very small scale; the claim is explicitly for stable readouts. The estimates also remain valid if the exact marginal constraint is invariant under \(U,V\) exchange and the input marginal is iid in those coordinates independent of \(C\), as in the specified training law.
+
+\section{Repair: what a fixed target must distinguish}
+We now give a positive and a negative result for fixed external targets. Work with finite current states \(x\in\mathcal X\), actions \(a\in\mathcal A\), future raw outcomes \(y\in\mathcal Y\) of size \(n\ge2\). Let \(p_a(x)\) be the row probability vector of the next outcome. Training uses \(\mu(x)>0,w(a)>0\) probabilities, independent action intervention. For finite-state control later, \(\mathcal X=\mathcal Y\); the one-step experiment does not require this. A deterministic or stochastic encoder \(Z\) is drawn from a kernel depending only on \(x\) and independently of \(a,Y\) conditional on \(x\). Write the conditional mean row
+\[
+ \bar p_a(Z)=\E[p_a(X)\mid Z].
+\]
+The statement of raw one-step sufficiency is \(p_a(X)=\bar p_a(Z)\) almost surely for all \(a\). All future bounded reward statistics then have the same conditional expectation for every action; for an observed finite Markov state this also supports arbitrary-horizon planning for suitable next-state rewards.
+
+Use \(m\) fixed real targets \(\psi:\mathcal Y\to\R^m\), matrix \(A_\psi\) of columns \(\psi(y)\). Denote by \(R_\psi(Z)\) the optimal squared prediction loss from \((Z,a)\), and by \(R_\psi(X)\) the same loss with raw access. Conditional orthogonality gives the exact anchored excess
+\[
+ {\cal E}_\psi(Z)=R_\psi(Z)-R_\psi(X)=
+ \sum_a w(a)\E\norm{A_\psi(p_a(X)-\bar p_a(Z))}^2.          \tag{6}
+\]
+No latent dimension enters this identity. A practical predictor with nonzero head approximation error has excess at least (6), so a certified upper bound on actual excess is also an upper bound on (6). One must subtract the raw conditional Bayes floor; a small raw prediction loss without reference does not certify a sufficient representation.
+
+\begin{theorem}[Uniform mean-target separation and its sharp failure]\label{rank}
+Fix \(\psi\) independently of the world. Zero anchored excess implies raw one-step predictive sufficiency for \emph{every} finite conditional experiment iff
+\[
+ \ker A_\psi\cap \one^\perp=\{0\},\qquad
+ \operatorname{rank}\begin{bmatrix}\one^\top\\ A_\psi\end{bmatrix}=n.
+ \tag{7}
+\]
+In particular \(m\ge n-1\) is necessary and sufficient for a uniform-world mean-target guarantee (appropriate choices attain it). If the rank condition fails, there exist two disjoint conditional outcome laws with exactly equal anchor means; a two-action task with a binary current state has oracle success one and chance value \(1/2\) from a state-blind representation, despite zero anchored excess. This can be embedded in a stationary finite-state process with exogenous phase/reset and all subsequent predictions of the same anchors uninformative. There also exist strictly positive reversible action-conditioned kernels on the outcome alphabet for which all same-anchor forecasts at all horizons have identical means from every current state, despite nonidentical raw transition rows.
+\end{theorem}
+\begin{proof}
+A row difference has coordinate sum zero. Equation (6) proves sufficiency of (7). If it fails, let \(v\ne0\) lie in the specified kernel; its positive and negative parts have equal total \(t>0\). Probability vectors \(p_+=v_+/t,p_-=v_-/t\) have disjoint supports and equal anchor means. In the two-action experiment let \(U,a\in\{-1,1\}\) with \(U\) uniform; use outcome law \(p_{Ua}\), and reward \(\one\{Y\in\operatorname{supp}(v_+)\}\). The chosen action \(a=U\) succeeds; every current-state-blind policy succeeds with probability \(1/2\). The anchor expectation is common to all contexts and actions, so a blind code has zero excess. Add an independent white binary background if noncollapse is desired, using that as the blind code. The reset experiment alternates an independent input phase with an outcome phase and resets fresh \(U\); with a uniform initial phase (or independent idle loops for aperiodicity), it is stationary under uniform independently randomized actions. Anchors restricted to the outcome phase have identical means and the reset erases the input, hence longer fixed horizon forecasts of those anchors reveal no additional information about \(U\). The state/phase alphabet and the originally anchored outcome alphabet are distinguished here.
+
+For the reversible same-alphabet assertion normalize \(\max_i|v_i|=1\). With \(J=\one\one^\top/n\), let \(P_a=J+a\,s vv^\top/n\) for \(a=\pm1,0<s<1\). Each is symmetric, row-stochastic and strictly positive. Since \(v^\top A_\psi^\top=0\), \(P_a A_\psi^\top=J A_\psi^\top\) is constant. Every product of the \(P_a\)'s applied to \(A_\psi^\top\) is the same constant. Nonzero \(v\) makes some rows distinct. A raw payoff correlated with \(v\) and choice of action can distinguish signs of the corresponding current \(v(x)\). No amount of additional horizons of the \emph{same mean anchors} provides this missing direction.
+\end{proof}
+
+\begin{theorem}[The fixed-world quantifier]\label{generic}
+For a single fixed finite experiment, a generic scalar anchor \(\psi(y)\in\R\) separates all unequal transition rows in the following sense: with probability one for independent absolutely continuous scalar anchor values, \(\psi^\top p_a(x)\ne\psi^\top p_a(x')\) whenever \(p_a(x)\ne p_a(x')\), simultaneously in every \(a,x,x'\). Therefore \({\cal E}_\psi=0\) implies raw predictive sufficiency for that world. The same claim holds if the state-dependent equivalence classes are defined by the tuple of all action rows. No uniform positive separation margin over all possible worlds is implied.
+\end{theorem}
+\begin{proof}
+Each nonzero row difference defines a proper hyperplane in the space of scalar anchor values. There are finitely many such hyperplanes. Outside their union, agreement of the scalar means in a fiber of \(Z\) entails agreement of the corresponding raw rows. Apply (6). The target is allowed to be random but the world is fixed before its draw. The difference from (7) is this quantifier, not a contradiction.
+\end{proof}
+This exact generic-separation observation is explicitly anteceded by Chen's Theorem 6 (Section 6.1)~\cite{chen}, which proves existence of a separating scalar target, a finite minimum-margin injectivity threshold, and a finite-weight comparator bound. Our use across conditional action rows retains that credit. The problem is to turn it into a uniform quantitative certificate for representations chosen using the anchor, rather than assume a well-separated target by fiat.
+
+\subsection{Mean prediction versus distributional scoring}
+The rank barrier is a statement about conditional \emph{means} of fixed targets. If instead one predicts the full conditional law of an externally fixed target \(\psi(Y)\) using the logarithmic score, the excess over full-state Bayes risk is
+\[
+ \sum_a w(a)\E\,\KL((\psi)_\#p_a(X)\,\|\,(\psi)_\#\bar p_a(Z)).
+ \tag{8}
+\]
+This is the conditional mutual-information identity for log loss. If \(\psi\) is injective on the finite outcome alphabet, zero excess entails raw sufficiency for every world; if it is not injective, two different point masses in one preimage are a counterexample. Thus an injective scalar label is sufficient when its \emph{entire categorical distribution} is predicted, not when only its scalar mean is predicted. This is effectively the full raw-outcome distribution, not a compressed scalar regression burden. A proper distributional score on \emph{learned} endogenous targets remains subject to Theorem \ref{delay}; a fixed injective external reference is essential to this sufficiency statement.
+
+\section{Logarithmic anchor sketches: uniform over representation learning}
+Choose any positive reference probability \(\nu_a\) on the outcome alphabet for each action, and let \(D_{\nu_a}^{-1/2}\) be the diagonal inverse square-root matrix. Define the raw predictive-law error
+\[
+ {\cal D}(Z)=\sum_a w(a)\E\norm{D_{\nu_a}^{-1/2}(p_a(X)-\bar p_a(Z))}^2.
+ \tag{9}
+\]
+This is an external distributional defect with a fixed reference; it is not exactly a conditional chi-square divergence unless the denominator is the conditional row. It bounds average TV by Cauchy--Schwarz independently of outcome dimension:
+\[
+ \sum_a w(a)\E\,\TV(p_a(X),\bar p_a(Z))^2\le{\cal D}(Z)/4. \tag{10}
+\]
+Draw one Gaussian matrix \(G\in\R^{m\times n}\) with entries \(N(0,1/m)\), before representation selection, independently of the fixed experiment. Use \(m\) external target coordinates \(G D_{\nu_a}^{-1/2}e_y\), possibly action-specific via the known reference; the random matrix is frozen, not jointly learned. Let \({\cal E}_G\) be their anchored excess.
+
+\begin{theorem}[Uniform sketch certificate and logarithmic necessity]\label{sketch}
+Let \(N=|\mathcal X|\), \(A=|\mathcal A|\), \(0<\varepsilon<1/2\), \(0<\delta<1\). With probability at least \(1-\delta\) over the frozen Gaussian draw, if
+\[
+ m\ge 8\varepsilon^{-2}\log(2 A N^2/\delta),
+ \tag{11}
+\]
+then simultaneously for every deterministic or stochastic encoder \(Z\),
+\[
+ (1-\varepsilon){\cal D}(Z)\le {\cal E}_G(Z)\le(1+\varepsilon){\cal D}(Z).
+ \tag{12}
+\]
+This includes encoders trained or selected \emph{after} seeing the sketch. For an objective requiring the relative guarantee (12) for all possible encoders, there are fixed finite worlds in which every anchor map with \(m\) coordinates meeting a constant-distortion relative guarantee needs \(m=\Omega(\log N)\). Thus the logarithmic dependence for constant distortion and fixed failure probability (single action) is sharp in worst case. We do not assert a sharp \(\varepsilon\)-dependence lower bound or a lower bound when the encoder class excludes the separating partitions.
+\end{theorem}
+\begin{proof}
+For \(v_a(x)=D_{\nu_a}^{-1/2}p_a(x)\), conditional variance is half the expectation of squared distance between two independent draws \(X,X'\) from the posterior law given \(Z\). Thus
+\[
+ {\cal D}(Z)=\tfrac12\sum_a w(a)\E\norm{v_a(X)-v_a(X')}^2,
+ \quad
+ {\cal E}_G(Z)=\tfrac12\sum_a w(a)\E\norm{G(v_a(X)-v_a(X'))}^2 .
+\]
+This identity holds for a stochastic encoder just as for a deterministic partition. For each fixed nonzero difference vector \(v\), the ratio \(\norm{Gv}^2/\norm v^2\sim\chi_m^2/m\); its two-tail probability outside \(1\pm\varepsilon\) is at most \(2e^{-m\varepsilon^2/8}\) by the chi-square moment generating function. A union bound over at most \(A N^2\) differences yields a single event on which every difference is preserved. The conditional pairwise formula then gives (12) for every encoder, with no additional union bound over representations. This is a direct application of the classical JL pairwise and clustering-cost reasoning~\cite{jl,cluster}; it is not a new dimensionality-reduction lemma.
+
+For necessity take a single-action world with \(N\) states and uniform design/reference, \(p(x)=e_x\) (or \(p(x)=\gamma e_x+(1-\gamma)\nu\), fixed \(0<\gamma<1\), for strictly positive mixing). The normalized row vectors form an equidistant simplex in Euclidean space. Consider, for every pair \(x,x'\), the deterministic partition that merges just that pair and leaves all others separate. Relative preservation of (9) for this encoder requires relative preservation of the pair's squared distance between the corresponding predicted anchor means. Thus \(N\) points in \(\R^m\) must have distances bounded above by \(R\) and below by \(s\) with \(R/s\) bounded uniformly at constant distortion. Place disjoint balls of radius \(s/2\) around the points inside a ball of radius \(R+s/2\) around one point. Comparing \(m\)-dimensional volumes gives \(N\le(1+2R/s)^m\), proving \(m=\Omega(\log N)\). The rank lower from (7) concerns a different quantifier, since this sketch must work for a fixed world, not all possible worlds after its draw.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.94\linewidth]{anchor_boundary.pdf}
+\caption{Left: a delay can preserve every latent law while losing the current innovation; the paired code differs in semantics, not in its optimized predictive objective. Right: illustrative Gaussian sketch distortion on a fixed outcome simplex and on all pair differences; preserving every partition cost requires protecting every such difference. The curves are finite numerical diagnostics, not trained-network performance.}
+\label{fig:anchor}
+\end{figure}
+
+\paragraph{Choice of training objective.}
+If a representation class contains a sufficient map, unrestricted global minimization of the frozen anchored risk can attain zero excess, and every exact minimizer is sufficient on the high-probability sketch event. More generally minimizers of \({\cal E}_G\) approximate the best raw defect in the chosen class within factor \((1+\varepsilon)/(1-\varepsilon)\), including stochastic encoders and arbitrary architecture constraints. The guarantee concerns the learned mapping's conditional information, not convergence of SGD.
+
+For a secondary endogenous loss \(S(Z)\), a hard constraint \({\cal E}_G\le b\) immediately ensures \({\cal D}\le b/(1-\varepsilon)\). A lexicographic minimizer of the anchored excess then \(S\) is exact sufficient when feasible. A finite weight \(S+\lambda{\cal E}_G\) need not give exact sufficiency in every world. If \(S\) has range width at most \(B\) and zero excess feasible, every global minimizer satisfies \({\cal D}\le B/[\lambda(1-\varepsilon)]\); an optimization error \(\zeta\) adds \(\zeta\) in the numerator. As in the fixed-target comparator argument of Chen's Theorem 6, the sharper numerator can use the base-loss excess of the exactly anchored comparator rather than the entire range. For a fixed problem with smallest positive anchored defect \(\alpha>0\), \(\lambda>B/\alpha\) suffices for exactness. There is no world-independent positive \(\alpha\): transition rows can become arbitrarily close, stochastic encoders can vary continuously, and a compressed sketch has no uniform separation over every possible post-draw world. These statements follow directly by comparing with a zero-excess encoder. Thus a calibrated constraint is different from merely adding another unscaled loss. We do not claim a particular finite weight always fails in each fixed world.
+
+\section{From the certificate to decision and policy guarantees}
+Consider the common finite-state Markov case with deterministic encoder \(Z=f(X)\), and a deployment payoff \(r_t(a,y)\in[0,1]\) at each transition, arbitrary in \(t\). We insist on next-state/action rewards because an arbitrary payoff depending on the current raw nuisance could be lost even when next-transition sufficiency holds. Build the lifted model
+\(\tilde p_a(x,y)=\bar p_a(f(x),y)\); this is a legitimate Markov model on raw states whose rows depend on the code. Its optimal finite-horizon policy can be chosen as a function of \(f(x)\) and time: Bellman maximization over actions uses \(\tilde p_a\) and the payoff of the next state, so induction proves the optimal value and policy depend on current state only through the code. Computational feasibility of learning the exact mixture rows is not asserted by sketch certification; this is an optimal achievable representation guarantee.
+
+Let the initial law be arbitrary. Suppose each time-state-action occupancy under any policy relevant for comparison (in particular the true optimal policy and the lifted optimal policy) has density bounded by \(C\) relative to \(\mu(x)w(a)\) in the true model. This coverage assumption is explicit; on finite full-support data a possibly large \(C\) always exists. Write \(H\) for horizon, and use return summed over \(H\) rewards.
+
+\begin{theorem}[Task-independent control calibration]\label{control}
+If the anchored certificate (12) holds with \({\cal E}_G(Z)\le b\), then the suboptimality of the lifted optimal policy executed in the true model, relative to the true full-state optimum, is at most
+\[
+ \min\left\{H,\ \tfrac{H(H+1)}{2}\sqrt{\frac{Cb}{1-\varepsilon}}\right\}.       \tag{13}
+\]
+If in addition \(\bar p_a(f(x),y)\ge\beta\nu_a(y)\) uniformly for some \(\beta>0\), it is at most
+\[
+ \min\left\{H,\ H\sqrt{\frac{2HC b}{\beta(1-\varepsilon)}}\right\}.             \tag{14}
+\]
+For an injectively anchored distributional log-score excess \(K\) (8) the bound \(H\sqrt{2H C K}\), capped at \(H\), holds without the extra domination hypothesis. In particular zero exact external defect implies optimal control for \emph{all} of the above payoffs and finite horizons, while not requiring reconstruction of current raw nuisance.
+\end{theorem}
+\begin{proof}
+For any fixed policy \(\pi\), telescope the expected return under true and lifted models. One may replace the kernels sequentially, with the true prefix law and lifted suffix law at each replacement. When remaining horizon is \(H-t\), the conditional reward-to-go from the next state and any previous history lies in \([0,H-t]\). A transition replacement changes its expectation by at most \((H-t)\TV(p_a(x),\bar p_a(f(x)))\). Thus
+\[
+ |V^\pi-\widetilde V^\pi|\le
+ \sum_{t=0}^{H-1}(H-t)\E_{p,\pi}\TV(p_{a_t}(X_t),\bar p_{a_t}(f(X_t))).
+\]
+By occupancy coverage, (10) and Jensen, each expectation is at most \(\frac12\sqrt{C{\cal D}}\). Comparing the true optimum and lifted optimum with their respective lifted values uses at most twice this sum, since the lifted optimal value dominates the lifted value of the true optimal policy. This proves (13) from (12). Alternatively use KL chain rule for full trajectories under the same policy (action conditional distributions cancel). Domination gives \(\KL(p\|\bar p)\le\sum_y(p_y-\bar p_y)^2/\bar p_y\le \beta^{-1}\sum_y(p_y-\bar p_y)^2/\nu_y\). The trajectory KL is at most \(H C{\cal D}/\beta\). Pinsker and bounded total return \(H\) give \(H\sqrt{HC{\cal D}/(2\beta)}\) per comparison; twice this is (14). For raw log score exactly \(K=\sum w(a)\E_\mu\KL(p_a(x)\|\bar p_a(f(x)))\); the same chain rule uses this directly, without reference domination. A trivial bound is \(H\).
+\end{proof}
+The bounds are uniform over all stage payoffs of the specified kind and over encoders chosen after drawing the fixed sketch. They are not estimates of a finite neural network's training error or of an actual unlabeled reward-learning task. Missing occupancy coverage is a distinct failure mechanism. If users care about current-state rewards as well, the task semantics must additionally be anchored or the current-state payoff must already factor through the representation.
+
+A one-step predictive decision experiment also gives a useful necessity statement for exact calibration. Suppose one is asked to choose between two decision labels \(\pm1\) after observing a code, for an outcome with row \(p_a(x)\) under a fixed external intervention and arbitrary bounded two-label utilities on that outcome. If two current states in one code cell have different rows, pick a bounded event indicator on which their expectations differ, and choose a constant threshold strictly between those two values. The two conditional optimal decisions are opposite on the pair. With positive state probabilities this yields a strictly positive Bayes decision gap (even if the constant threshold requires a rescaling to keep payoffs in \([0,1]\)). Conversely identical conditional rows imply no gap for any such decision. Thus exact raw-predictive sufficiency is not merely a sufficient forecasting certificate: it is necessary for preserving every decision in this family. It need not be necessary for a \emph{single} fixed MDP control task or arbitrary reward semantics.
+
+
+\section{Task-specific repair: the sharp contrast-graph constant}
+If an external finite decision menu is known, it may be unnecessary to certify an entire raw transition law. The following exact alternative separates identifiability from quantitative robustness. It concerns a one-step decision or a fixed menu of macro-actions with conditional mean \emph{returns} \(r_i(X)\in[0,1]\), \(1\le i\le K\). Independently sample one unordered comparison pair \(i,j\) with weights \(w_{ij}\ge0,\sum w_{ij}=1\), and suppose an external target is available whose conditional mean given \(X,i,j\) is \(r_i(X)-r_j(X)\). A resettable simulator or external oracle might supply this, but a single ordinary rollout does not reveal both counterfactual returns. Define
+\[
+ L=\sum_{i<j}w_{ij}(e_i-e_j)(e_i-e_j)^\top,\qquad
+ d(X)=r(X)-\E[r(X)\mid Z].
+\]
+By the conditional projection identity the anchor excess is \(\Delta=\E[d^\top Ld]\). Representation Bayes decision regret is \(R=\E\max_i r_i(X)-\E\max_i\E[r_i(X)\mid Z]\).
+\begin{theorem}[Sharp finite-menu contrast calibration]\label{contrast}
+A disconnected comparison graph can have \(\Delta=0\) and \(R>0\). If it is connected, let \(v_i=L^{+1/2}(e_i-\one/K)\), where \(L^{+1/2}\) is the positive square root of the Moore--Penrose pseudoinverse. Define \(c_L=\min_c\max_i\norm{v_i-c}\), the radius of the smallest enclosing Euclidean ball. Then
+\[
+ R\le c_L\sqrt\Delta,
+ \tag{15}
+\]
+and the constant is exact over all such experiments, including bounded returns. Among all comparison distributions of total weight one, uniform sampling of all pairs minimizes this constant, attaining \((K-1)/\sqrt{2K}\). In particular exact identifiability by a connected graph does not imply minimax robust calibration.
+\end{theorem}
+\begin{proof}
+For disconnected components choose constant \(Z\) and shift all returns of one component up and those of another down in one context, reversing in an equally likely context. After shifting/scaling to \([0,1]\), all observed within-component contrasts are constant but the optimal component varies. For connected \(L\), put \(u=L^{1/2}d\). The common component of \(d\) cancels in expectation since \(\E[d\mid Z]=0\); on the contrast subspace \(d_i-\bar d=\langle v_i,u\rangle\). Since \(\max_i(q_i+d_i)-\max_i q_i\le\max_i d_i\), for any \(c\)
+\[
+ R\le\E\max_i\langle v_i-c,u\rangle\le
+ \max_i\norm{v_i-c}\sqrt{\E\norm u^2}.
+\]
+The term \(\E\langle c,u\rangle\) vanishes. Optimize the center.
+
+For sharpness the minimal enclosing-ball center belongs to the convex hull of its farthest vertices. Indeed if it did not, a small move toward that convex hull decreases the maximal squared distance (strict separation and the finite inactive slack). Pick probabilities on those farthest vertices giving mean \(c\). Use constant \(Z\) and contexts indexed by these vertices, with return vectors \(L^{+1/2}(v_i-c)\). Their mean is zero and \(u_i=v_i-c\) because the vertices and their minimal center lie in the contrast subspace. On each such context the \(i\)th inner product with \(v_i-c\) attains radius squared, the largest by Cauchy--Schwarz. Thus \(R=c_L^2\), \(\Delta=c_L^2\) before normalization. Affine shift and positive scaling all returns into \([0,1]\) preserve the ratio.
+
+For any design, the uniform context witness with return \(\alpha(e_i-\one/K)\) and constant \(Z\) gives \(R=\alpha(1-1/K)\), \(\Delta=\alpha^2\operatorname{tr} L/K=2\alpha^2/K\). This proves the lower bound on \(c_L\). For uniform complete sampling \(L=\frac{2}{K-1}(I-\one\one^\top/K)\); the transformed vertices are an equidistant centered simplex of radius \((K-1)/\sqrt{2K}\). Their sum is zero, so no smaller enclosing radius is possible. The witnesses may again be shifted/scaled into the bounded range.
+\end{proof}
+Graph-Laplacian comparison design and reward-predictive representation are established research subjects \cite{laplace,psrreward}; the calibration constant here pertains to this specific regret and excess-loss pair. For four actions, the six uniform pairs give constant \(3/\sqrt8\simeq1.061\). The three uniformly sampled edges to a reference action are connected and hence exact, but their transformed leaves have mutual squared distances six (compute with the star Laplacian pseudoinverse), with the hub inside their circumcircle. Their enclosing radius is \(\sqrt2\simeq1.414\). This is a sharp design distinction at the same expected one-pair cost. It does not contradict Theorem \ref{rank}, which concerns task-independent raw-outcome anchors. Nor does a contrast anchor automatically make a joint training optimum anchored: the finite-weight and hard-constraint comparisons from the preceding section still apply. This is a decision-specified result, not a guarantee for arbitrary unseen reward functions.
+
+\section{Interpretation and boundaries}
+The first theorem is independent of a squared loss and holds for arbitrary endogenous scoring of complete latent interventional laws, not just one architecture. If the raw observable history can be delayed within the representation class, the relationship of the representation to current physical time is not identified by the latent trajectory law. Even explicit conditioning on actions and latent-based feedback need not solve this: an independent controlled mode can respond to interventions while the autonomous current decision factor is not identified. An external raw anchor (or other supervision or prior that is not invariant under the paired transformation) breaks that specific gauge.
+
+The second part is not a recommendation blindly to regress future pixels. It identifies what fixed conditional-mean targets must distinguish and why a single target can have a perfect exact theorem in one finite experiment but no robust margin uniformly over worlds. A frozen sketch with sufficiently many coordinates preserves a precisely defined conditional-law defect for all encoder selections. This suggests a design discipline: test or constrain an external predictive certificate, then optimize the convenient endogenous objectives subject to that constraint. The condition is falsifiable and time/semantics aware, rather than a general promise about predictive collapse prevention. Predictive state representations and fixed-target forecasting already use externally specified tests; this paper's repair is a version of that principle, not a claim to replace those theories. Random-cumulant and JL results are precursors to the sketch, and the uniform conditional-variance argument is a direct counterpart of clustering-cost preservation.
+
+The infinite-history example is fully observed Markov on a standard Borel space but not a finite-state or fast-mixing-over-the-whole-history model. Its exact finite variants require window closure or the tight discrete bottleneck. The continuous variant requires equal predictive and Euclidean latent dimension, connected nuisance and continuous stable decoding. The near-optimal result additionally assumes Lipschitz bounds, positive reference density, and criterion continuity. The finite anchor results use complete raw Markov transitions (or one-step experiments), exogenous action coverage and frozen external targets. Real teacher/EMA dynamics, partial observation and learned reward labels, finite-sample estimation, arbitrary raw view augmentations, and trainability remain separate questions. Published goal-conditioned V-JEPA 2 planning \cite{vjepa2} uses external goal images; it is not equivalent to every strictly latent-only criterion defined by (1). Our theorem addresses when the stipulated objective can or cannot certify the target information, not the success of all JEPAs. A total of 5,533 selected exact rational or numerical assertions support the algebraic, finite-loss, and approximation identities, including 612 exact path-law/feedback checks; they do not substitute for the analytic proofs or independent mathematical review. This is an AI-assisted research manuscript, not a claim of historical priority or standing.
+
+\begin{thebibliography}{99}
+\bibitem{chen} T. Chen. Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation Learning. \url{https://arxiv.org/abs/2612.26987}.
+\bibitem{chen2} T. Chen. What Does a Predictive Objective Select? Learning by Prediction, Paper I. \url{https://github.com/jsmy-CTH/predictive-representations}.
+\bibitem{phasev} The Price of Decision Information in Joint-Embedding Predictive Architectures. Research draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPARateDistortion}.
+\bibitem{phasevi} The Information Capacity of Joint-Embedding Predictive Architectures. Research draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPACapacity}.
+\bibitem{phasevii} Identical Predictive Landscapes, Different Information Capacities. Research draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPAUniversality}.
+\bibitem{phaseviii} The Order of Predictive Learning. Private companion research draft, 26 December 2026.
+\bibitem{psr} M. Littman, R. Sutton and S. Singh. Predictive Representations of State. NeurIPS 2001.
+\bibitem{bisim} N. Ferns, P. Panangaden and D. Precup. Metrics for Finite Markov Decision Processes. \url{https://arxiv.org/abs/1207.4114}.
+\bibitem{value} C. Grimm et al. The Value Equivalence Principle for Model-Based Reinforcement Learning. NeurIPS 2020.
+\bibitem{lyle} C. Lyle et al. On the Effect of Auxiliary Tasks on Representation Dynamics. AISTATS 2021. \url{https://proceedings.mlr.press/v130/lyle21a.html}.
+\bibitem{lelan} C. Le Lan et al. Bootstrapped Representations in Reinforcement Learning. ICML 2023. \url{https://proceedings.mlr.press/v202/le-lan23a.html}.
+\bibitem{jl} W. Johnson and J. Lindenstrauss. Extensions of Lipschitz Mappings into a Hilbert Space. Contemporary Mathematics 26 (1984), 189--206.
+\bibitem{cluster} K. Makarychev, Y. Makarychev and I. Razenshteyn. Performance of Johnson--Lindenstrauss Transform for \(k\)-Means and \(k\)-Medians Clustering. STOC 2019. \url{https://arxiv.org/abs/1811.03195}.
+\bibitem{klindt} D. Klindt, Y. LeCun and R. Balestriero. When Does LeJEPA Learn a World Model? \url{https://arxiv.org/abs/2605.26379v2}.
+\bibitem{nicollier} L. Nicollier et al. Beyond Gaussian Worlds: Latent Geometry Matters for JEPAs. \url{https://arxiv.org/abs/2609.21656}.
+\bibitem{vjepa2} M. Assran et al. V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning. \url{https://arxiv.org/abs/2506.09985}.
+\bibitem{psrreward} A. Baisero and C. Amato. Reconciling Rewards with Predictive State Representations. IJCAI 2021. \url{https://ijcai.org/proceedings/2021/299}.
+\bibitem{laplace} F. Roettger, T. Kahle and R. Schwabe. Optimal Designs for Discrete Choice Models Via Graph Laplacians. J. Stat. Theory Pract. 19 (2025), 57. \url{https://doi.org/10.1007/s42519-025-00468-w}.
+\bibitem{degree} K. Deimling. Nonlinear Functional Analysis. Springer, 1985. Brouwer degree and its composition, additivity and homotopy properties.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,10 @@
+Proper parity marginal equality and full-group moment: 6168
+Fully observed Markov chain mixing, stationarity and rank-one moments: 180
+Arbitrary Fourier coefficients, coverage signal and KL bounds: 8880 max error 5.551115123125783e-17
+L1 policy-value ambiguity and approximate coefficient dual: 480 max LP gap 3.0808688933348094e-15
+Finite causal response-polytopes, robust oscillation LP dual: 236 max LP gap 3.1086244689504383e-15
+Exact response-policy regret, Jensen-gap dual and sign criterion: 100 max LP gap 8.881784197001252e-16
+Adaptive transcript KL versus complete exposure count: 412 max error 1.3322676295501878e-15
+Exact erasure/noise minimax and affinity bounds: 192 max error 9.992007221626409e-15
+Hard-cap and mean-budget minimax coverage LPs: 224 max error 2.220446049250313e-16
+TOTAL 16873 assertions passed; NumPy 2.3.5 SciPy 1.17.0

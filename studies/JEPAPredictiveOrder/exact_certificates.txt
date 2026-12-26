@@ -1,0 +1,3 @@
+Exact proper-marginal integer certificates: 4092
+Exact rational Bayes/majority/erasure certificates: 96
+TOTAL exact certificates: 4188
