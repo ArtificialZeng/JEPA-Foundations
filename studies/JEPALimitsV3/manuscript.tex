@@ -1,0 +1,660 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,graphicx,booktabs,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\calH}{\mathcal H}
+\newcommand{\calF}{\mathcal F}
+\newcommand{\Tr}{\operatorname{tr}}
+\newcommand{\id}{\operatorname{id}}
+\newcommand{\Law}{\mathcal L}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\title{The Mathematical Limits of Joint-Embedding Predictive Architectures\\[3pt]
+\large An exact relaxation principle, collision thresholds, and control at finite precision}
+\author{Research manuscript draft for independent review}
+\date{26 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A representation can be sufficient at zero numerical noise and useless at every fixed positive noise. Building on prior fixed-target and single-kernel whitened results, we give an exact population theory distinguishing this phenomenon from actual loss of task information. For shared-encoder squared-loss prediction with arbitrary measurable heads on a standard probability space, the lower semicontinuous envelope of the optimized JEPA loss equals the regression risk of its learned targets given the full observation. This holds under whitening and, on atomless spaces, under any fixed atomless embedding law, including a hard Gaussian constraint. It yields a precise discontinuity criterion and extends earlier nonattainment results to a more general setting. In finite stationary controlled worlds, we characterize all attainable global minima by spectral subspaces and a conditional-closure constraint; determine which state partitions occur; and give two distinct computable thresholds for actual loss of a task distinction and approach to such loss. One controls exact task recovery while the other controls bounded-Lipschitz readout. A complete permutation-control family realizes a strict separation: all global optima encode the state injectively, yet the sharp worst-case small-noise control success at width $d$ is $(d+1)/n$, rather than one. A continuous analogue has an exact Gaussian marginal, perfectly predicted transitions under all actions and horizons, and worst-case chance control for every positive deployment-noise level. Every continuous law-only soft penalty admits arbitrarily near-optimal zero-prediction-loss codes with noisy control at chance. A necessary-and-sufficient signature-excitation criterion also characterizes uniformly vanishing attainable control regret when training heads observe the deployment channel. For affine heads and finite group actions, the irreducible representation dimensions determine an exact integer capacity boundary. Uniform Lipschitz bounds on the training heads yield a genuine geometric repair in the permutation family. These results concern stated population objectives, not the prevalence of failure in trained visual architectures.
+\end{abstract}
+
+\section{Introduction}
+
+A joint-embedding predictive architecture (JEPA) trains a predictor of a learned future feature rather than a fixed observed variable \cite{lecun,ijepa}. This self-reference creates at least three logically different obstacles: a trained representation may discard an important distinction, retain it without a stable or linear readout, or encode it in coordinates not determined by the available observations. An account of one obstacle is not an account of the other two. In particular, proving that every optimizer retains information need not establish reliable control.
+
+Prior work has established positive latent-identification conditions \cite{klindt,zhang}, the selection of sets of jointly predictive features \cite{closure}, global failures even under Gaussian regularization \cite{xu,chen}, and comparisons in which a competitor forecasts a fixed learned target better than the encoder that won a self-predictive score \cite{chen2}. Chen's subsequent working paper \cite{chen2} already proves the whitened unrestricted-head infimum and attainment condition for a single kernel (Appendix B5.2), provides a four-state example of nonattainment (its main text, range-I source), and obtains the least transfer constant over arbitrary codes for fixed targets (Appendix A2.1). We use these established ideas as groundwork rather than claim them anew. Our distinct structural question is: \emph{what is the exact relation between the optimized self-prediction functional, its minimizers, and the geometric proximity of distinct states?} The distinction between minimum and infimum becomes essential when there is no common bound on the decoder's complexity.
+
+Our principal results are:
+\begin{enumerate}
+\item An exact relaxation of the nonlinear-head objective including fixed atomless output laws and continuous penalties. It extends Chen's single-kernel whitened infimum/attainment theorem and yields the full discontinuity set. A positive three-state transition illustrates known nonattainment.
+\item A finite-state partition theorem and two sharp collision thresholds. These give separate tests for exact predictive and control sufficiency, uniform robustness, and linear accessibility. They apply to arbitrary finite stationary action and view kernels, including mixtures of horizons. A variational extension incorporates a continuous finite-batch marginal cost.
+\item A deterministic permutation-control family for which every optimum is information-preserving, but arbitrarily accurate self-prediction does not certify decision reliability at finite precision. We prove an exact minimax order-of-limits result, a distribution-preserving continuous extension, and a geometric repair using a uniform Lipschitz constraint on the prediction head.
+\end{enumerate}
+
+The point of the theory is not to claim that all JEPAs fail, nor to replace empirical training with a mathematical toy. It identifies exactly where a widely used idealization loses the logical implication from a predictive score to a useful representation, and provides counterexamples and positive conditions with matched quantifiers.
+
+\section{Population objective and the relaxation principle}
+
+Let $(S,\mu)$ be a standard Borel probability space (we identify functions modulo null sets). Let $P_a:L^2(\mu)\to L^2(\mu)$ be a finite family of Markov conditional-expectation operators; for each index $a$ the pair $(X,Y_a)$ has common marginal $\mu$. Thus $P_a u(x)=\E[u(Y_a)\mid X=x]$ and $P_a$ is a contraction preserving the mean. The index may encode an action, horizon, or view-pair protocol, with positive weights $w_a$ summing to one. For a known action chosen independently of $X$, this is a stationary controlled model. More general state-dependent action sampling can be written with weighted conditional spaces; it is not assumed here.
+
+Let $f:S\to\R^d$ be a square-integrable shared encoder, and let $Q_f$ denote conditional expectation onto the sigma-algebra generated by $f(X)$. It acts componentwise on vector functions. We study
+\begin{equation}
+ J(f)=\sum_a w_a\inf_{p_a}\E\norm{p_a(f(X))-f(Y_a)}^2+R(f),
+ \label{eq:j}
+\end{equation}
+where the heads are unrestricted measurable functions with finite risk and $R$ is a real-valued $L^2$-continuous functional on the encoder class under consideration. The same derivation works with nonnegative weights not summing to one, with corresponding changes in constants. Further continuous penalties, including symmetric paired-view alignment, may be included in $R$; the nonlinear prediction term must be present for the discontinuity phenomena below. A pure alignment objective is continuous, and does not have the same head-optimization discontinuity.
+
+Define a full-observation relaxation and its defect:
+\begin{align}
+ \widetilde J(f)&=\norm{f}_{L^2}^2-\sum_a w_a\norm{P_af}_{L^2}^2+R(f),\
+ D(f)&=\sum_a w_a\norm{(I-Q_f)P_af}_{L^2}^2.
+ \label{eq:defect}
+\end{align}
+Here the $L^2$ norm sums across features, including any mean. The identity
+\begin{equation}
+ \boxed{J(f)=\widetilde J(f)+D(f)}
+ \label{eq:identity}
+\end{equation}
+is immediate from the conditional-mean minimizer and orthogonal projection: the conditional mean of $f(Y_a)$ given $f(X)$ is $Q_fP_af$. The first term is the best squared error using $X$ rather than its code. The second is precisely the cost of losing access to those conditional means. Neither term by itself equates the learned target with every task.
+
+\subsection{Density of injective encoders}
+
+We first allow either the class of all $L^2$ codes, the whitened class $(\E f=0,\ \E ff^\top=I_d)$, or, on an atomless input space, the class of codes with a fixed atomless law $\nu$ on $\R^d$ of finite second moment. Nonempty classes and $d\ge1$ are assumed.
+
+\begin{lemma}[Density of measurable embeddings]
+In each of the three classes, essentially injective encoders (injective on a full-measure Borel set) are dense in $L^2$. In the third class the approximants have \emph{exactly} law $\nu$.
+\end{lemma}
+\begin{proof}
+Choose a countable grid of disjoint half-open cubes of diameter at most $\eta$ covering $\R^d$. Standard Borel spaces admit a Borel injection into a real interval. On each preimage of a cube under $f$, use a Borel injection into that cube's interior, by composing an injection into a real interval with an injective affine map along one segment in the cube. Different cubes have disjoint interiors. The resulting map $g_\eta$ is injective and pointwise within $\eta$ of $f$. Measurable functions on a completed standard probability space have Borel versions; discarding null sets changes neither risk nor law. In the whitened case, centered covariance matrices of $g_\eta$ converge to $I_d$ and hence are positive definite for sufficiently small $\eta$. Subtract the mean and multiply by the inverse positive square root of the covariance. This invertible affine transformation preserves injectivity and gives $L^2$ convergence to $f$.
+
+For a fixed atomless output law, the input restricted to each positive-mass preimage and the output restricted to its cube are atomless standard probability spaces of the same mass. They are isomorphic mod null sets by the classical isomorphism theorem for atomless standard probability spaces \cite{rokhlin}. Use a measure-preserving isomorphism on each cube. The union over countably many cubes is a measure-preserving isomorphism between the original and target probability spaces mod null sets, within $\eta$ of $f$. Zero-mass cubes are discarded. Hence these approximants satisfy the prescribed law exactly. This proof asserts measurability, not continuity or a uniformly bounded Lipschitz constant.
+\end{proof}
+
+\begin{theorem}[Exact relaxation and discontinuity]\label{thm:relax}
+On any of the classes just specified, the lower semicontinuous envelope of $J$ in $L^2$ is exactly $\widetilde J$. More explicitly:
+\begin{align}
+ \lim_{\epsilon\downarrow0}\inf_{g\in\calF:\norm{g-f}_{L^2}<\epsilon}J(g)&=\widetilde J(f),
+ \label{eq:envelope}\\
+ \inf_{f\in\calF}J(f)&=\inf_{f\in\calF}\widetilde J(f),\
+ \arg\min J&=\{f\in\arg\min\widetilde J:D(f)=0\}.
+ \label{eq:argmin}
+\end{align}
+Moreover, $J$ is upper semicontinuous, and it is continuous at $f$ if and only if $D(f)=0$. These statements remain true on any other class with dense essentially injective encoders and continuous $R$.
+\end{theorem}
+\begin{proof}
+By contraction of $P_a$, $\widetilde J$ is $L^2$-continuous. Equation \eqref{eq:identity} gives the lower bound on every sequential lower limit. For an injective sequence converging to $f$, the inverse is measurable on its full-measure image (the Borel injection theorem), so $Q_{g_\eta}=I$ and $D(g_\eta)=0$. Hence equality in \eqref{eq:envelope} follows by the lemma. The infimum and argmin statements follow from nonnegativity of $D$ and equality of infima, including when a minimizer does not exist.
+
+For upper semicontinuity of the optimized loss, the infimum over heads in \eqref{eq:j} is unchanged by restricting to bounded Lipschitz heads: these functions are dense in $L^2$ of the Borel law of $f(X)$ (e.g. regular measures and bounded Lipschitz approximation of indicators of closed sets). For any fixed bounded Lipschitz head, the $L^2$ difference of its composed outputs along a convergent sequence is at most its Lipschitz constant times the encoder difference. Its risk and the regularizer are continuous in $f$. An infimum of continuous functions is upper semicontinuous. If $D(f)=0$, the continuous lower bound $\widetilde J$ agrees with $J$ at $f$ and implies continuity. If $D(f)>0$, the injective sequence has limiting loss strictly below $J(f)$, so continuity fails.
+\end{proof}
+
+Several qualifications are important. Exact injectivity is not equivalent to a stable readout; the approximating encoders and optimal heads can be increasingly irregular. Also, it is the \emph{optimized} nonlinear-head objective, not the loss of a fixed head, that has these discontinuities; affine-only or uniformly Lipschitz heads behave differently. In a finite-state world the whitening manifold is compact. This alone does not prove existence of a global minimizer, because minimizing an upper semicontinuous function on a compact set need not attain its infimum.
+
+\paragraph{Finite-batch marginal penalties.}
+The expected per-view finite-batch characteristic-function penalty used in LeJEPA \cite{lejepa} is an example of a continuous $R$ in \eqref{eq:j}. For a pointwise $d$-dimensional encoder, a finite batch $Z_i=f(X_i)$, a unit projection $u$, and frequencies $t_j$, the terms
+\[
+ \E\left|N^{-1}\sum_{i=1}^N e^{\mathrm i t_j u^\top Z_i}-e^{-t_j^2/2}\right|^2
+\]
+are bounded and continuous under $L^2$ perturbations of $f$, using $|e^{\mathrm i s}-e^{\mathrm i t}|\le |s-t|$. Finite weighted sums and averaging over random unit directions preserve continuity. The theorem therefore applies to a predictive-head objective with this actual expected finite-batch regularizer, not only to a population Gaussian constraint. For the separate two-view alignment objective of LeJEPA, the optimization is continuous and the head defect is absent. Batch-coupled encoders (e.g. normalization across views) and stop-gradient/EMA optimization trajectories are not covered by this argument.
+
+\paragraph{Asymmetric context and target encoders.}
+The relaxation also applies when context and target have different standard Borel observation spaces, marginals $\mu_C,\mu_T$, and separate measurable encoder classes. Let $u(C)$ encode context and $v(T)$ encode target. For a finite family of common-marginal view pairs, define $P_a:L^2(\mu_T)\to L^2(\mu_C)$ by $P_a v=\E[v(T_a)\mid C]$. The optimized squared-head error plus continuous separable penalties is
+\[
+ \norm v_{L^2(\mu_T)}^2-\sum_aw_a\norm{P_a v}_{L^2(\mu_C)}^2
+ +R_C(u)+R_T(v)+\sum_aw_a\norm{(I-Q_u)P_av}_{L^2(\mu_C)}^2.
+\]
+If injective context codes are dense, the lower semicontinuous envelope in $(u,v)$ discards exactly the last term: hold $v$ fixed while perturbing $u$, and use continuity of the first terms. This covers the case of independently learned context and target maps in the simplified joint population objective, and the frozen-target special case. For a frozen target, exact transfer to a fixed task follows from measurability with respect to the conditional target forecasts (as related to Chen's later fixed-target criterion \cite{chen2}); here the relaxation also separates the role of the context encoder when both sides are varied. Actual parameter sharing, EMA/stop-gradient dynamics, jointly constrained view encoders, and mask-dependent weight tying may prevent the required density and are not assumed. Thus this result is not a proof of failure of the training algorithm used in I-JEPA.
+
+\paragraph{Mixing prediction and alignment.}
+For a weighted sum of predictive-head losses (total weight $a$), half squared alignment losses (total weight $b$), plus a continuous marginal penalty, the same relaxation identity holds with only the nonlinear-prediction terms contributing to $D$. In a whitened stationary model the relaxed quadratic score is controlled by the self-adjoint operator
+\[
+ B_{\rm mix}=\sum_{a\text{ pred}} w_a P_a^*P_a+
+ \sum_{a\text{ align}}v_a\frac{P_a+P_a^*}{2}.
+\]
+The constant part of the unpenalized loss is $(a+b)d$. The finite-dimensional spectral and partition arguments below apply with this operator and with closure requirements only for the positive-weight predictive-head kernels. For a partition $\pi$, the alignment term is simply compressed onto $H_\pi$, whereas the prediction term uses $Q_\pi P_a|_{H_\pi}$ before squaring. Thus the same two-threshold theory includes pure whitened two-view alignment as a case where the two thresholds agree. With a soft continuous penalty the corresponding objectives are finite-dimensional variational problems rather than pure eigenvalue sums. The distinction between learned nonlinear prediction and identity-head alignment is substantive, not merely a choice of coefficients.
+
+\subsection{Increasing encoder and predictor capacity}
+
+Suppose the observation space is a Borel subset of Euclidean space and the predictor and encoder classes include arbitrary-width ReLU networks with bounded outputs when needed. The infimum over networks, with increasing complexity, agrees with the measurable relaxation under whitening and continuous penalties as above. Indeed first choose a measurable injective approximant of the relaxed near-minimizer, then choose bounded Lipschitz heads of almost optimal risk for that fixed encoder. Bounded continuous functions with compact support approximate $L^2(\mu)$ functions, by regularity; these in turn admit bounded ReLU approximations after input clipping and cutoff on compact boxes. This yields $L^2$ encoder approximants. Under whitening, finish by exact affine re-centering and covariance normalization. The Lipschitz heads transfer the objective to the approximating encoder by continuity; approximate them with networks on the finite output range of the bounded approximants, composing the appropriate affine inverse. This is an existence argument for infima as capacity increases, not a rate of approximation or an optimization guarantee. It permits approximation of a hard Gaussian law through continuous penalties but does not force the approximating networks to realize exactly the Gaussian law.
+
+\section{Whitening and the spectral global-optimality theorem}
+
+Let $\calH=L_0^2(\mu;\R)$ and assume $1\le d\le\dim\calH$. A whitened feature frame is equivalent to an isometry $F:\R^d\to\calH$ whose columns are the centered coordinate functions of $f$. Let
+\begin{equation}
+ B=\sum_a w_a P_a^*P_a\big|_{\calH}.
+ \label{eq:B}
+\end{equation}
+This is a positive bounded self-adjoint operator with $\norm B\le1$. Write $V=\operatorname{ran}F$ and $\Pi_V=FF^*$. Without $R$, the relaxed loss is $d-\Tr(\Pi_V B)$ and the original loss is this plus $D(f)$. For clarity $Q_f$ restricted to $\calH$ is still denoted by $Q_f$. Define
+\[
+ S_d(B)=\sup_{\dim V=d}\Tr(\Pi_VB),\qquad
+ \lambda=\sup\{t\in\R:\dim\operatorname{ran}1_{[t,\infty)}(B)\ge d\}.
+\]
+In finite dimension $S_d$ is the sum of the $d$ largest eigenvalues. In infinite dimension the same variational quantity allows essential-spectrum edges without eigenvectors.
+
+\begin{theorem}[All global optimizers and loss infimum]\label{thm:spectral}
+Under whitening with unrestricted measurable heads,
+\[
+ \inf J=d-S_d(B),\qquad S_d(B)=d\lambda+\Tr(B-\lambda I)_+.
+\]
+The positive part has finite rank. Set $E_>=\operatorname{ran}1_{(\lambda,\infty)}(B)$ and $E_=\ker(B-\lambda I)$. An encoder attains the infimum if and only if
+\begin{equation}
+ E_>\subseteq V\subseteq E_>\oplus E_=,\quad \dim V=d,
+ \qquad P_aV\subseteq\operatorname{ran}Q_f\quad\text{for all }a.
+ \label{eq:optimal}
+\end{equation}
+In particular the spectral part may be attainable while the full optimum is not.
+\end{theorem}
+\begin{proof}
+For $t>\lambda$, the spectral subspace at and above $t$ has dimension less than $d$. Consequently the increasing union of spectral subspaces above $\lambda+1/k$ has dimension less than $d$ (the integer dimension is bounded), and $E_>$ is finite-dimensional of rank less than $d$. For any $d$-plane,
+\[
+ \Tr(\Pi_V B)=d\lambda+\Tr(\Pi_V (B-\lambda I)_+)-\Tr(\Pi_V (\lambda I-B)_+)
+ \le d\lambda+\Tr(B-\lambda I)_+.
+\]
+For $t<\lambda$ the spectral subspace at and above $t$ has dimension at least $d$; fill a frame containing $E_>$ from there. Its score approaches the upper bound as $t\uparrow\lambda$. Equality requires and suffices that $V$ contain the range of $(B-\lambda I)_+$ and be contained in the kernel of $(\lambda I-B)_+$, yielding the spectral condition. Apply Theorem \ref{thm:relax} and $D(f)=0$ for the remaining condition.
+\end{proof}
+
+The single-kernel whitened infimum and closure condition are already established by Chen \cite[Appendix B5.2]{chen2}. The three-state example below is a variant of his four-state nonattainment example, not a discovery of that phenomenon. The finite-dimensional eigenvalue maximization itself is classical (Ky Fan's variational principle \cite{kyfan}). The additional ingredients here are the $L^2$ envelope and discontinuity characterization under fixed atomless marginal laws and continuous mixture penalties, the multiple-kernel spectral formulation, and the full partition and decision tests that follow. Under fixed atomless output-law constraints the relaxation theorem holds, but its spectral lower bound need not be tight because not every whitened subspace supplies the prescribed law.
+
+\begin{proposition}[A three-state example with no global minimizer]\label{prop:nonattain}
+Let $S=\{1,2,3\}$ have uniform measure and
+\[
+ P=\tfrac13\mathbf1\mathbf1^\top+\tfrac18(1,-1,0)^\top(1,1,-2).
+\]
+All entries are strictly positive and the row and column sums are one. With $d=1$ the minimum does not exist; the infimum is $13/16$.
+\end{proposition}
+\begin{proof}
+In ordinary Euclidean coordinates on the centered space, let $v=(1,1,-2)^\top/\sqrt6$ and $u=(1,-1,0)^\top/\sqrt2$. Then $P=(\mathbf1\mathbf1^\top/3)+(\sqrt3/4)uv^\top$. Accordingly $B$ has eigenvalues $3/16,0$ and its unique top line is $v$. The corresponding $L^2(\mu)$-unit encoder is $\sqrt3 v$. It identifies states 1 and 2, whereas $Pv$ separates them, so $Q_fPf=0$ and its loss is 1. Thus the top line is not conditionally closed, and no global minimizer exists. For sufficiently small nonzero $t$, $f_t=\sqrt3(\cos t\,v+\sin t\,u)$ is injective, with loss $1-(3/16)\cos^2t\to13/16$. This sequence also exhibits decoder complexity diverging near the limiting collision.
+\end{proof}
+
+\section{Finite worlds: a complete partition test}
+
+Now take $n$ states, $\mu_i>0$, and $m=n-1$. A partition $\pi$ of the states defines the centered cell-constant space $H_\pi\subseteq\calH$ of dimension $|\pi|-1$ and the orthogonal conditional projection $Q_\pi$. A frame realizes $\pi$ exactly when its coordinates are constant within cells and distinct between cells; this depends only on its range $V$. Realizability at width $d$ requires $|\pi|\ge d+1$. The partition into singletons is denoted by $\mathbf{0}$. Write
+\[
+ B_\pi=\sum_a w_a (Q_\pi P_a|_{H_\pi})^*(Q_\pi P_a|_{H_\pi}).
+\]
+For $i\ne j$ let $\delta_{ij}(x)=\mathbf1_{x=i}/\mu_i-\mathbf1_{x=j}/\mu_j$. This is centered and $\langle \delta_{ij},u\rangle=u(i)-u(j)$. The code's pair distance is $\norm{\Pi_V\delta_{ij}}$.
+
+\begin{theorem}[Exact all-optima partition criterion]\label{thm:part}
+With $R=0$ let $E_>,E_=$ be as in Theorem \ref{thm:spectral}, let $k=\dim E_>$, and $r=d-k$. For a partition $\pi$ define
+\[
+ C_\pi=H_\pi\cap\bigcap_a P_a^{-1}(H_\pi), \qquad W_\pi=E_=\cap C_\pi.
+\]
+There is a global minimizer realizing exactly $\pi$ if and only if:
+\begin{enumerate}
+\item $E_>\subseteq C_\pi$ and $\dim W_\pi\ge r$;
+\item for every pair in different cells, either $\delta_{ij}\not\perp E_>$ or $\delta_{ij}\not\perp W_\pi$.
+\end{enumerate}
+Here $r\ge1$ by the definition of the cutoff (in finite dimension). All the optimal $d$-planes realizing $\pi$ are $E_>\oplus U$ for $r$-planes $U$ in $W_\pi$ that separate the cross-cell pairs.
+\end{theorem}
+\begin{proof}
+Equation \eqref{eq:optimal} gives $E_>\subset V\subset E_>\oplus E_=$, $V\subset H_\pi$, and $P_aV\subset H_\pi$, equivalent to $V\subset C_\pi$. Decompose $V=E_>\oplus U$; since $C_\pi$ is linear and contains $E_>$, this forces $U\subset W_\pi$. This proves necessity of the first condition. A cross-cell pair is distinct precisely if it is not orthogonal to $V$. If not already separated by $E_>$, it must therefore be separated by some vector of $U$, proving the second condition. Conversely for each unsatisfied pair, its representing functional on $W_\pi$ is nonzero. The set of $r$-planes in $W_\pi$ annihilated by that functional is closed with empty interior (rotate a basis vector toward the functional if needed). The complement of a finite union of such sets is dense and nonempty. Choose $U$ there. This ensures exactly $\pi$ and all the global-optimality conditions.
+\end{proof}
+
+This finite linear-algebra and partition-lattice test is not a complexity-efficient algorithm for large $n$. It does characterize the entire optimizer set, with a nonvacuity check: if no partition passes, global minima are absent.
+
+\subsection{Task sufficiency, policy sufficiency and exact risk}
+
+For a fixed vector-valued target $T$ of finite second moment, predicted from a full state observation, let $g(x)=\E[T\mid X=x]$. A code allows the full-state Bayes squared-error risk if and only if $g$ is constant on its cells, by the conditional-variance decomposition. More generally, for a family of fixed targets concatenate their conditional means into $g$; it may include indicators of finite future observable tests. For an arbitrary loss whose decisions depend on a given finite conditional law, concatenate the corresponding probabilities. Thus all exact JEPA global minima are sufficient for these fixed tasks if and only if every partition passing Theorem \ref{thm:part} refines the partition induced by $g$ (provided at least one minimum exists).
+
+This result also supplies an exact decision criterion for fully observed finite-horizon Markov control with known rewards and transitions. Form the optimal full-state action values $q^r_h(i,a)$ for the desired rewards $r$ and remaining horizons $h$. If the whole action-value table must be retained, take $g(i)=(q^r_h(i,a))_{r,h,a}$; the same partition test is necessary and sufficient for exact recovery of those values. If only an optimal \emph{policy} is required from the code at each decision, possibly time-dependent, for every initial state and given reward, a weaker exact criterion is
+\[
+ \text{for every cell }C\text{ and }r,h,\qquad
+ \bigcap_{i\in C}\arg\max_a q^r_h(i,a)\ne\varnothing.
+ \label{eq:control}
+\]
+Necessity follows because a code-based randomized choice achieving the optimal value from every state has its support in the common maximizing actions. To prove sufficiency, choose a common optimal action for each cell and horizon; induction with the Bellman recursion shows that executing these choices recovers the optimal full-state value for every initial state. This criterion assumes deployment observes the encoded current state and evaluates the specified Markov tasks. It is not a claim about arbitrary partially observed feedback policies.
+
+Predictive State Representations \cite{psr} and MDP bisimulation \cite{bisim} instead supply behavioral conditions on representations or state abstractions. The point here is to determine exactly when the \emph{optimizers of this self-selected training objective} meet such fixed evaluation criteria, not to propose a new definition of sufficient state.
+
+\subsection{Collision thresholds with a marginal cost}
+
+For any imposed partition $\pi$, let $\calF_\pi$ be the compact set of whitened frames constant within its cells (they may merge additional cells). For $|\pi|\ge d+1$, define
+\begin{align}
+ M(\pi)&=\min_{f\in\calF_\pi}
+  \left[d-\sum_aw_a\norm{Q_\pi P_af}_{L^2}^2+R(f)\right],\\
+ \widetilde M(\pi)&=\min_{f\in\calF_\pi}
+  \left[d-\sum_aw_a\norm{P_af}_{L^2}^2+R(f)\right].
+\end{align}
+If the class is empty define the value as $+\infty$. These minima of continuous objectives exist on the nonempty classes. They need not be attained as actual optimized losses. Let $\pi_{ij}$ be the partition that merges only $i,j$ and denote $J_*=\inf J=M(\mathbf0)$.
+
+\begin{theorem}[Two sharp thresholds]\label{thm:collision}
+For arbitrary continuous $R$ on the finite whitening manifold, define
+\[
+ c_{ij}=M(\pi_{ij})-J_*,\qquad
+ b_{ij}=\widetilde M(\pi_{ij})-J_*.
+\]
+Then $0\le b_{ij}\le c_{ij}$, and
+\begin{align}
+ \inf_{f:f(i)=f(j)}(J(f)-J_*)&=c_{ij},\
+ \lim_{\eta\downarrow0}\inf_{f:\norm{f(i)-f(j)}<\eta}(J(f)-J_*)&=b_{ij}.
+ \label{eq:thresholds}
+\end{align}
+In particular $c_{ij}$ governs actual information loss and $b_{ij}$ governs arbitrarily ill-conditioned distinctions. For $R=0$ both have closed spectral formulas:
+\begin{equation}
+ \boxed{c_{ij}=S_d(B)-S_d(B_{\pi_{ij}}),\quad
+ b_{ij}=S_d(B)-S_d(B|_{\pi_{ij}}^{\mathrm{comp}}).}
+ \label{eq:gapformula}
+\end{equation}
+The compression in the second expression is $Q_{\pi_{ij}}B|_{H_{\pi_{ij}}}$, not the operator $B_{\pi_{ij}}$. Empty-class thresholds are $+\infty$.
+\end{theorem}
+\begin{proof}
+Within $\calF_\pi$, the encoders realizing exactly $\pi$ are dense: the frame has $d$ independent columns in $H_\pi$, and each cross-cell functional is nonzero on $H_\pi$, so the same Grassmannian perturbation as in Theorem \ref{thm:part} separates every pair. Each $f\in\calF_\pi$ has a partition coarser than $\pi$, hence $\operatorname{ran}Q_f\subseteq H_\pi$ on centered functions. Its optimized loss is at least the continuous objective used to define $M(\pi)$. At a dense exact-$\pi$ frame the two objectives coincide, so $M(\pi)$ is the infimum of the actual loss subject to the cell equalities. This yields the first threshold.
+
+For the second, compactness of the whitening manifold shows that any sequence whose pair distance tends to zero has convergent subsequences with limits in $\calF_{\pi_{ij}}$, if nonempty. The continuous relaxation is a lower bound for $J$; its smallest limiting value under that condition is $\widetilde M(\pi_{ij})$. Conversely take a minimizer of the relaxed constrained objective, and perturb it into injective frames on all $n$ states, as in the density lemma. The distances tend to zero and the optimized loss tends to that relaxed value. If the constrained frame set is empty, compactness gives a positive minimum pair distance. The inequality and both formulas follow from Rayleigh maximization when $R=0$.
+\end{proof}
+
+The matrix difference between the two compressions is positive:
+\[
+ Q_\pi B|_{H_\pi}-B_\pi
+ =\sum_aw_a\big((I-Q_\pi)P_a|_{H_\pi}\big)^*
+                  \big((I-Q_\pi)P_a|_{H_\pi}\big).
+\]
+It measures information in the future code's conditional means that would be destroyed by closing the partition. Replacing the two thresholds by the same spectral gap can therefore be invalid.
+
+Let $\mathcal B_g=\{(i,j):g(i)\ne g(j)\}$ for a fixed finite collection of task conditional means $g$. Take minima $c_g=\min_{\mathcal B_g}c_{ij}$ and $b_g=\min_{\mathcal B_g}b_{ij}$, with the empty case $+\infty$. Losses are always compared to the infimum, not an assumed attained minimum.
+\begin{corollary}[Exact versus robust sufficiency]\label{cor:robust}
+There exists $\epsilon>0$ such that every code with $J(f)\le J_*+\epsilon$ permits exact readout of $g$ if and only if $c_g>0$. There exist $\epsilon>0$ and $L<\infty$ such that all these codes permit exact $L$-Lipschitz readout of $g$ if and only if $b_g>0$. Under pure alignment (without a fitted nonlinear head), a continuous loss has identical actual- and approaching-collision thresholds.
+\end{corollary}
+\begin{proof}
+The first claim follows from the actual-collision infima and the finite union over task-distinct pairs. For robustness take $0<\epsilon<b_g$. Were the pair distance not bounded away from zero over all such codes, a sequence violating this would contradict \eqref{eq:thresholds}. The maximum of $\norm{g(i)-g(j)}/\norm{f(i)-f(j)}$ over task-distinct pairs is then uniformly bounded. Assign these target values on the finite set of codes; the assignment is well-defined and Lipschitz, and a Euclidean-valued extension exists by Kirszbraun's theorem \cite{kirsz}. Conversely, when $b_g=0$, a task-distinct pair can approach collision at excess tending to zero, so the Lipschitz constant needed for exact readout diverges. For any continuous loss on a compact frame set, the limiting infimum in a shrinking neighborhood of a collision equals the minimum on the collision set, establishing the pure-alignment statement.
+\end{proof}
+
+For a fixed bound $L$ there is also a direct risk lower bound. If $i,j$ have distinct means, any $L$-Lipschitz estimate $r(f)$ obeys
+\begin{equation}
+ \E\norm{r(f(X))-g(X)}^2\ge
+ \frac{\mu_i\mu_j}{\mu_i+\mu_j}
+ \left(\norm{g(i)-g(j)}-L\norm{f(i)-f(j)}\right)_+^2.
+ \label{eq:pairrisk}
+\end{equation}
+Indeed the sum of the two error norms is bounded below by the positive-part factor by the triangle inequality; weighted Cauchy--Schwarz gives the bound. It is sharp for the two-point weighted problem. Thus a zero approaching-collision threshold forbids a uniform excess-loss-to-risk certificate for any fixed readout Lipschitz bound, whereas the representation itself may be injective.
+
+\subsection{Closed criterion using the mandatory eigenspace}
+
+For $R=0$ and finite $S$, define $U_0$ as the intersection of the maximizing $d$-planes of $B$. If $\lambda$ is the $d$-th eigenvalue and $r=d-\dim E_>$, then
+\[
+ U_0=\begin{cases}
+ E_>\oplus E_=,&r=\dim E_=,\\
+ E_>,&r<\dim E_=.
+ \end{cases}
+\]
+When the second case holds, every vector of $E_=$ can be excluded by some $r$-plane in it; this explains the intersection. For each pair, the smallest squared separation among maximizing frames is $\norm{\Pi_{U_0}\delta_{ij}}^2$: include all mandatory directions and choose the remaining plane orthogonal to the projection of $\delta_{ij}$ onto $E_=$ whenever the tie is only partially occupied. By compactness, $b_{ij}>0$ exactly when this number is positive. Consequently uniform robustness for a fixed task is equivalent to $U_0$ separating every task-distinct pair. This is a necessary-and-sufficient spectral test for arbitrary finite-state dynamics, not just a sufficient gap assumption.
+
+If $U_0$ is nonzero and not the whole centered space, let $\gamma>0$ be its spectral gap to the largest eigenvalue outside $U_0$. For any frame of excess at most $\epsilon$, its spectral deficit is at most $\epsilon$. The spectral energy proof of Theorem \ref{thm:spectral} gives
+\[
+ \Tr\big(\Pi_{U_0}(I-\Pi_V)\big)\le\frac{\epsilon}{\gamma}.
+\]
+For a partly occupied tie use the gap between the lowest eigenvalue in $E_>$ and $\lambda$; for a fully occupied tie use the gap between the last included and first excluded eigenvalues, bounding the missing mass with the same trace comparison. Therefore
+\begin{equation}
+ \norm{\Pi_V\delta_{ij}}\ge
+ \left(\norm{\Pi_{U_0}\delta_{ij}}-\norm{\delta_{ij}}\sqrt{\epsilon/\gamma}\right)_+.
+ \label{eq:gap-bound}
+\end{equation}
+This follows by decomposing $\Pi_{U_0}\delta$ into $\Pi_{U_0}\Pi_V\delta$ and $\Pi_{U_0}(I-\Pi_V)\delta$ and bounding the latter operator norm by its Hilbert--Schmidt norm. Cases $U_0=0$ and $U_0=\calH$ have trivial zero and exact full separation, respectively.
+
+\subsection{Linear accessibility is a third, different test}
+
+For a centered target table $g$ (vector coordinates in $\calH$), an affine least-squares readout has squared error exactly $\norm{(I-\Pi_V)g}_{L^2}^2$ in excess of the full-state Bayes risk. In contrast to arbitrary readout, linear recovery requires $g$ to belong to the coordinate span. Uniform convergence of this error to zero over all asymptotically optimal codes holds if and only if all columns of $g$ belong to $U_0$. To see necessity, if a column is outside the intersection of the maximizing planes, choose one such plane not containing that column and approximate it by injective frames. The original loss tends to the global infimum but the limiting linear error is positive. Sufficiency follows from the trace bound above, giving $\norm{(I-\Pi_V)g}^2\le(\epsilon/\gamma)\norm{g}^2$ (with the whole-space and zero-subspace cases interpreted directly). This test is stronger than point separation and does not reduce to the collision criterion.
+
+Statistical non-identifiability is yet another issue: if a hidden-coordinate chart is only specified up to a common measure-preserving symmetry of all known observation/transition kernels, two distinct candidate physical task maps can give exactly the same observed law. No learned representation alone chooses between them. For two such compatible maps $g_1,g_2$, a single estimate has worst-case integrated squared error at least $\norm{g_1-g_2}_{L^2}^2/4$ by the parallelogram identity. Additional semantic information or a symmetry-breaking intervention is needed. This observation is classical and is not conflated with actual collisions or with linear readout limitations.
+
+\section{Decision-risk calibration when training sees the deployment channel}
+
+We have compared noiseless-head prediction and later noisy decision. A separate design question is whether supplying the \emph{actual deployment channel} to the training predictor removes the gap. This section gives a sharp answer in finite stationary worlds for arbitrary (including randomized and quantized) channels of the representation. It replaces raw feature separation with a controlled predictive-signature criterion.
+
+Let $Z$ be drawn from a Markov channel given $f(X)$ (independently of future observations conditional on $X$), and let the heads predict the noiseless future features from $Z$ and the known action. Let $J_Z(f)$ denote that optimized whitened loss, now without a marginal penalty for clarity. Set
+\[
+ s_f(i)=\big(\sqrt{w_a}(P_af)(i)\big)_a,\qquad
+ D_Z(f)=\E\norm{s_f(X)-\E[s_f(X)\mid Z]}^2.
+\]
+The vector $s_f$ concatenates the conditional predictions given the full state under all prescribed action and view kernels, not the action-independent raw features. Conditioning on $X$ and then $Z$ gives an exact decomposition
+\begin{equation}
+ J_Z(f)=d-\Tr(\Pi_VB)+D_Z(f). \label{eq:noisydecomp}
+\end{equation}
+For a fixed task conditional-mean table $g$, its best prediction based on $Z$ has excess over the full-state Bayes risk $R_g(Z)=\E\norm{g(X)-\E[g(X)\mid Z]}^2$. When $Z$ is arbitrary this is a genuinely channel-sensitive quantity.
+
+\begin{lemma}[Fixed-signature transfer coefficient, specialization of Chen, Appendix A2.1]\label{thm:transfer}
+Fix a finite world, a code $f$, and a task table $g$. Consider all Markov channels from $f(X)$. If $f$ is injective, the smallest extended-real constant $C$ such that
+\[
+ R_g(Z)\le C D_Z(f)\qquad\text{for every channel }Z
+\]
+(where $+\infty$ means no finite bound) is
+\begin{equation}
+ C(f,g)=\max_{i\ne j}
+ \frac{\norm{g(i)-g(j)}^2}{\norm{s_f(i)-s_f(j)}^2}.
+ \label{eq:transferconst}
+\end{equation}
+Use $0/0=0$ and positive-over-zero equal to $+\infty$. The same expression is a valid upper bound for noninjective $f$. In particular, for injective codes, a finite uniform transfer coefficient exists precisely when $s_f$ separates every $g$-distinct pair.
+\end{lemma}
+\begin{proof}
+For posterior probabilities $p_i=\Pr(X=i\mid Z)$, conditional variance of a table $h$ is $\frac12\sum_{i,j}p_ip_j\norm{h(i)-h(j)}^2$. Apply this identity to $g$ and $s_f$ and compare each nonnegative term. This gives the upper bound whether or not $f$ is injective. For necessity when $f$ is injective, the channel can reveal every state except merge a selected pair $i,j$ into a common output symbol. Their posterior is then $(\mu_i,\mu_j)/(\mu_i+\mu_j)$ on that symbol and a point mass elsewhere. Both variances are exactly the corresponding squared pair difference times $\mu_i\mu_j/(\mu_i+\mu_j)$. Thus their ratio equals the pair quotient; if the denominator is zero and numerator positive, predictive defect vanishes while task risk is positive. Taking the maximum proves sharpness.
+\end{proof}
+
+This exact criterion does not depend on the choice of a particular task and particular noise distribution. It gives necessity against adversarial deployment channels, not a necessity statement for a single prescribed Gaussian noise level. For noninjective codes the upper bound can be conservative because channels may not separate existing collisions.
+
+\subsection{Uniform calibration across nearly optimal encoders and channels}
+
+This fixed-target pair-quotient result is a specialization of the general support-pair criterion of Chen \cite[Appendix A2.1]{chen2}, including his pair-merging necessity argument. It is included to make the new optimization-over-encoders criterion self-contained. The previous result fixes the representation. We can eliminate the representation dependence for all solutions near the best achievable score in the finite whitened model. The channel in the statement is both the input to the training head and the evaluation observation; it is allowed to be arbitrary. The infimum over these encoder-channel pairs is $J_*=d-S_d(B)$: by \eqref{eq:noisydecomp} it is a lower bound, and injective encoders with the identity channel approach it.
+
+For a pair $i,j$, define the positive semidefinite operator on $\calH$
+\begin{equation}
+ T_{ij}=\sum_aw_a (P_a^*\delta_{ij})\otimes(P_a^*\delta_{ij}),
+ \qquad \norm{s_f(i)-s_f(j)}^2=\Tr(\Pi_VT_{ij}).
+\end{equation}
+The vectors $P_a^*\delta_{ij}$ belong to the centered space. In finite dimension use the eigenvalue cutoff and dimensions of Theorem \ref{thm:part}. Define a minimum signature distance over the spectral-optimal planes,
+\begin{equation}
+ m_{ij}=\Tr(\Pi_{E_>}T_{ij})+
+ \sum_{\ell=1}^{r}\lambda_\ell^{\uparrow}\big(T_{ij}|_{E_=}^{\mathrm{comp}}\big),
+ \qquad m_g=\min_{g(i)\ne g(j)}m_{ij},
+ \label{eq:margin}
+\end{equation}
+where the sum uses the $r$ smallest eigenvalues of the indicated compression and an empty task distinction set is interpreted as $+\infty$. This formula follows by minimizing the trace on $r$-planes in the tie space (the bottom-eigenvalue variational principle). Unlike the raw code margin in Section~4, several actions can jointly force a positive signature margin even when no individual action does.
+
+\begin{theorem}[All-near-optima decision calibration: necessary and sufficient]\label{thm:uniformcal}
+For the stated finite whitened model and a fixed nonconstant task table, the following are equivalent:
+\begin{enumerate}
+\item $m_g>0$.
+\item There exist $\epsilon_0>0$ and $C<\infty$ such that every encoder-channel pair with $J_Z(f)\le J_*+\epsilon_0$ satisfies
+\[
+ R_g(Z)\le C\big(J_Z(f)-J_*\big).
+ \label{eq:calibration}
+\]
+\item Over all encoder-channel pairs the supremum of $R_g(Z)$ subject to $J_Z(f)\le J_*+\epsilon$ tends to zero as $\epsilon\downarrow0$.
+\end{enumerate}
+For a constant task the claims are immediate with zero risk. The test in \eqref{eq:margin} depends only on the world, training kernels, width and fixed evaluation task, not on a particular optimizer.
+\end{theorem}
+\begin{proof}
+For each task-distinct pair, the continuous squared signature distance has minimum $m_{ij}$ over the spectral-maximizing $d$-planes by \eqref{eq:margin}. If $m_g>0$, compactness of the Grassmannian and the nonnegative spectral deficit imply that for all frames within a sufficiently small spectral deficit every such pair has squared signature distance at least $m_g/2$. Indeed otherwise a sequence with deficit tending to zero has a subsequential maximizing limit violating the strictly positive minimum. For all such frames, the same posterior-variance upper bound as Lemma \ref{thm:transfer} holds with $C=2\max_{i,j}\norm{g(i)-g(j)}^2/m_g$. By \eqref{eq:noisydecomp}, the spectral deficit and $D_Z$ are both nonnegative and at most total excess. This proves \eqref{eq:calibration}, and the second assertion implies the third.
+
+Conversely, if $m_g=0$, a maximizing plane $V_0$ has some task-distinct pair $i,j$ with identical signatures. Approximate a frame of $V_0$ by injective whitened codes $f_k$. For each code choose the channel merging exactly $i,j$ and revealing all other states. Its predictive defect is $\mu_i\mu_j/(\mu_i+\mu_j)$ times the squared signature difference, tending to zero. The spectral deficit tends to zero by continuity. However $R_g(Z)$ is identically $\mu_i\mu_j/(\mu_i+\mu_j)\norm{g(i)-g(j)}^2>0$. This violates the third assertion. The construction uses an allowed sequence of channels, not a pre-fixed noise distribution, so the statement is not a necessary condition for every individual noise model.
+\end{proof}
+
+The new part relative to the fixed-target coefficient is minimizing the learned signature margin across the full spectral optimizer set and handling approximate optimizers jointly with the channel. The theorem is a direct necessary-and-sufficient bridge from a learned-target training objective to fixed downstream squared-loss tasks. Taking $g$ to contain all specified full-state optimal action values gives control-value calibration; for pure policy decisions, additional action-gap information converts value estimates into decision guarantees. For predicting finite class labels let $g$ be the one-hot conditional label law; for deterministic labels the Bayes probability of a classification error is at most the one-hot conditional-variance risk because $1-\max_i p_i\le1-\sum_i p_i^2$. In contrast, the noiseless-training criteria of Section~4 test raw code collisions or bounded readout; they cannot be replaced by \eqref{eq:margin} unless the training predictor sees the same channel.
+
+\subsection{The policy criterion: necessary and sufficient for regret, not just value reconstruction}
+
+Theorem \ref{thm:uniformcal} addressed recovery of fixed action-value tables; it is stronger than necessary when different state values nevertheless recommend a common optimal action. A policy-specific criterion replaces pairwise distinctions by incompatibility of action sets. It closes the logical gap between making accurate predictions and preserving attainable decisions.
+
+Let $q(i,a)$ be a given finite table of full-state action values, with finite available decision actions (they need not be the same as the training actions). Write
+\[
+ A_i^*=\arg\max_a q(i,a),\quad
+ \Delta_i(a)=\max_b q(i,b)-q(i,a),\qquad
+ \mathcal R_q(Z)=\E\left[\min_a\E[\Delta_X(a)\mid Z]\right].
+\]
+Here $\mathcal R_q$ is the optimal one-decision regret using $Z$ as a state signal when later actions, if any, can use the full state. A subset $C$ of states is incompatible if $\bigcap_{i\in C}A_i^*=\varnothing$. For each such subset define
+\[
+ T_C=\sum_{\{i,j\}\subset C} T_{ij},\qquad
+ m_C=\Tr(\Pi_{E_>}T_C)+\sum_{\ell=1}^r
+       \lambda_\ell^{\uparrow}(T_C|_{E_=}^{\mathrm{comp}}).
+\]
+The quantity $m_C$ is the minimum over spectral-maximizing planes of the sum of squared signature distances between all pairs in $C$. An incompatible subset has at least two members. This test accounts for cases in which every two sets of optimal actions intersect but three or more do not.
+
+\begin{theorem}[Exact decision-calibration criterion]\label{thm:policy}
+For the finite whitened channel-aware objective of Theorem \ref{thm:uniformcal} and any finite collection of evaluation tables $q$, the following are equivalent:
+\begin{enumerate}
+\item $m_C>0$ for every incompatible subset of every evaluation table.
+\item For each spectral-maximizing plane, every fiber of the controlled predictive signature $s_f$ admits an action optimal at all states in that fiber, for each evaluation table.
+\item There exist $\epsilon_0>0$ and $H<\infty$ such that every encoder-channel pair of loss at most $J_*+\epsilon_0$ satisfies, simultaneously for the given tables,
+\[
+ \mathcal R_q(Z)\le H(J_Z(f)-J_*).
+ \]
+\item Over all encoder-channel pairs of loss at most $J_*+\epsilon$, the worst one-decision regret for the specified evaluation tables tends to zero as $\epsilon\downarrow0$.
+\end{enumerate}
+The condition with no incompatible subsets is understood to hold automatically (there is a universally optimal action for that table).
+\end{theorem}
+\begin{proof}
+The first and second assertions are equivalent by the trace variational formula and compactness: $m_C=0$ if and only if a maximizing plane exists on which every pair of $C$ has identical signature, exactly an incompatible signature fiber or subset thereof.
+
+Assume the first assertion. There are finitely many incompatible subsets in the specified finite tables. As in Theorem~\ref{thm:uniformcal}, for all sufficiently small spectral deficits there is $\rho>0$ such that every incompatible subset has signature diameter at least $\rho$: take the minimum over all such $C$ of $\sqrt{m_C/(2\binom{|C|}{2})}$, after using compactness to bound each trace by $m_C/2$. For a posterior distribution $p$ given $Z$, choose $i$ with $p_i\ge1/n$ and set $C_i=\{j:\norm{s_f(i)-s_f(j)}<\rho/2\}$. This set has signature diameter less than $\rho$ and therefore admits a common optimal action $a$. Let $B_q=\max_{i,a}\Delta_i(a)$. The expected conditional regret for this action is at most $B_q\sum_{j\notin C_i}p_j$. On the other hand the conditional signature variance is at least
+\[
+ p_i\sum_{j\notin C_i}p_j\norm{s_f(i)-s_f(j)}^2
+ \ge\frac{\rho^2}{4n}\sum_{j\notin C_i}p_j.
+\]
+The Bayes regret is no larger: integration yields $\mathcal R_q(Z)\le(4nB_q/\rho^2)D_Z(f)$, bounded by the same coefficient times total excess. Take the maximum coefficient over the finite tables. The third assertion thus holds, and implies the fourth.
+
+If the first fails, choose a maximizing plane with a collapsed signature on an incompatible subset $C$, and approximate it by injective frames on all states. A channel can then merge exactly $C$ into a symbol and reveal each other state separately. The predictive defect converges to zero because all signature distances within $C$ tend to zero; outside $C$ the posterior is a point mass. The spectral deficit converges to zero too. Yet $\mathcal R_q(Z)=\min_a\sum_{i\in C}\mu_i\Delta_i(a)>0$: every action is strictly suboptimal at some state in $C$ and there are only finitely many actions. This contradicts the fourth assertion.
+\end{proof}
+
+For a fixed finite-horizon MDP choose evaluation tables $q_h^r$ to be the optimal full-state action values for each remaining horizon and reward of interest. If the theorem's condition holds, choose at each step the posterior-Bayes action for that table using the encoded observation and its channel. Suppose the deployment state law at each step is dominated by $\kappa\mu$ (always possible on a finite support with $\mu_i>0$, e.g. $\kappa=1/\min_i\mu_i$). The channel is the same at training and deployment. The finite-horizon performance-difference identity expresses the regret of this policy as the sum of the expected one-step full-state action gaps along its own trajectories. Each nonnegative expectation is bounded by $\kappa$ times the reference-measure conditional regret. Therefore for horizon $H_0$ the regret is at most $\kappa H_0 H(J_Z(f)-J_*)$. This uses the optimal action-value tables to define the policy; it is a capacity statement, not an algorithm for estimating values from data. Conversely if any table violates the condition, the colliding-channel sequence from the proof incurs positive first-decision regret for that remaining horizon, even with full-state follow-up, when initialized at $\mu$. Thus it is a necessary and sufficient condition for \emph{uniform vanishing achievable regret} over all near-optimal encoder-channel pairs, for the specified rewards and horizons with initialization at $\mu$. The specific channel can still be safe even when the universal-channel criterion fails.
+
+\paragraph{Continuous soft penalties.}
+The last two all-near-optima theorems have a direct compact variational extension when a continuous encoder penalty is included (such as the expected finite-batch pointwise SIGReg penalty on whitened finite tables). Replace the spectral-maximizing planes by the compact set of minimizers of the continuous relaxed objective $\widetilde J$, and define $m_{ij}$ or $m_C$ as the corresponding minimum of the signature-distance expressions over that set. All proofs use only compactness, continuity, density of injective frames and the decomposition into nonnegative relaxed excess and channel defect; these hold unchanged. The equivalences therefore remain valid, with the eigenvalue-sum formula replaced by a compact minimization. A mixed alignment term can likewise be included in the continuous part of the objective. This statement supplies a necessary-and-sufficient capability test for a soft penalty and nonlinear prediction head without claiming a closed-form solution of a nonquadratic marginal penalty. If the nonlinear-head term is omitted altogether, training does not penalize the channel defect and the calibration theorem must not be used.
+
+\paragraph{Why incompatible subsets, rather than only pairs, matter.}
+In a three-state uniform world with only the identity training action and $d=1$, all whitened encoders attain zero noiseless loss, even those merging a pair. Evaluate three possible actions with optimal sets $\{1,2\},\{2,3\},\{1,3\}$ at the three states, assigning value 1 to an optimal action and 0 otherwise. Every pair of states admits a common optimal action; the triple does not. The full value tables differ between all pairs and some line in the tied spectral space merges each pair, so the value-calibration condition fails. But the only incompatible subset is the whole triple, and its sum of squared signature distances for every rank-one centered whitened frame is $3\sum_i f(i)^2-(\sum_i f(i))^2=9$. Hence $m_C=9>0$, and Theorem \ref{thm:policy} certifies vanishing achievable regret for every nearly optimal encoder-channel pair. Testing pairwise disjointness of optimal action sets alone would not have captured the obstruction to merging all three.
+
+\paragraph{Exact finite cardinality budget.}
+An additional capacity restriction is a freely chosen codebook with at most $M$ distinct values (not a fixed scalar quantizer); assume $d+1\le M\le n$. Taking the infimum over such encoders under whitening gives $d-\max_{|\pi|=M}S_d(B_\pi)$. Indeed Theorem \ref{thm:collision}'s proof evaluates the infimum on each exact partition, and refining cells can only increase the optimizable predictive score since both the available frame subspace and conditional projection increase. There is always a refinement to $M$ cells. Every attainable optimizer has an exact partition attaining the maximal score, with a top frame of $B_\pi$ that separates its cells. This is a separate finite-capacity boundary from the unlimited-precision result of Theorem \ref{thm:spectral}; replacing cardinality by vector dimension would be incorrect.
+
+\section{A sharp separation: permutation-controlled worlds}
+
+We now give a family in which the full theory simplifies, and the distinction between the two thresholds can be evaluated without any optimization. Let $n\ge2$ states be uniform, let actions be the $n!$ permutations of those states, sampled uniformly during training, and let the next state be exactly $Y_a=a(X)$. For every action, $P_a$ is unitary on $\calH$. Let $1\le d\le n-1$ and use whitened features with $R=0$. Deployment is a one-step goal task: given the current state choose a permutation sending that state to state 1. A full-state policy succeeds with probability one.
+
+\begin{theorem}[Complete exact optimizer set and collision cost]\label{thm:perm}
+In this family, $J_*=0$ and an encoder is globally optimal if and only if it is injective. For a frame with $k$ distinct code values,
+\[
+ J(f)=d\left(1-\frac{k-1}{n-1}\right).
+\]
+If $d<n-1$, every pair has actual collision threshold $c_{ij}=d/(n-1)$ but approaching-collision threshold $b_{ij}=0$. At full width $d=n-1$ all frames are injective and all pair distances are $\sqrt{2n}$.
+\end{theorem}
+\begin{proof}
+Because the actions are unitary, $B=I$, so $S_d=d$. Let $\pi$ be the partition of the code with centered projector $Q$ of rank $k-1$. The group average
+\[
+ A=(n!)^{-1}\sum_a P_a^*QP_a
+\]
+commutes with every permutation. On the full state space its matrix has a constant diagonal and constant off-diagonal entries by invariance under all index permutations, and it vanishes on the constant vector. Therefore on $\calH$ it is a scalar times the identity; its trace $k-1$ fixes the scalar $(k-1)/(n-1)$. The predictive score of any frame realizing $\pi$ is $\Tr(F^*AF)=d(k-1)/(n-1)$, yielding its loss and the optimizer criterion. If $d<n-1$, a partition merging just one pair is realizable and has the displayed actual loss. On the other hand $B=I$ has equal compression score $d$ on the dimension-$(n-2)$ pair-collision subspace, giving approaching gap zero. At full width $V=\calH$ and $\norm{\Pi_V\delta_{ij}}=\norm{\delta_{ij}}=\sqrt{2n}$.
+\end{proof}
+
+This example controls for absence of sufficient information: every exact optimizer has it, all action kernels are known and covered, the prediction loss is exactly zero, and no additional training data of the same kind can change the optimizer set. Even so, a sharp lower bound for reliably using the information appears at deployment.
+
+\begin{theorem}[Sharp minimax small-noise control width]\label{thm:noise}
+At deployment observe $f(X)+\sigma G$ for independent $G\sim N(0,I_d)$, and choose a permutation using this noisy input with arbitrary measurable randomized policy. Write $A_\sigma(f)$ for the best goal success. For $1\le d\le n-1$,
+\begin{equation}
+ \boxed{\lim_{\sigma\downarrow0}\inf_{f:J(f)=0} A_\sigma(f)=\frac{d+1}{n}.}
+ \label{eq:permnop}
+\end{equation}
+For each fixed $\sigma>0$ the infimum is at most $(d+1)/n$. For every fixed exact optimizer, however, $\lim_{\sigma\downarrow0}A_\sigma(f)=1$. Thus the width needed for a uniform small-noise guarantee $1-\eta$ is at least $\lceil n(1-\eta)\rceil-1$ (and at least one).
+\end{theorem}
+\begin{proof}
+Every action sends exactly one state to 1; each state is the preimage for some action. Goal success is exactly the Bayes accuracy of classifying $X$ from the noisy code. For equal priors and identical spherical Gaussian noise the Bayes rule chooses a nearest centroid. For fixed injective $f$, the finite centroids have positive separation, proving the pointwise limit.
+
+For the upper bound, take the partition with one large cell of size $n-d$ and $d$ singleton cells, and use an orthonormal basis of its $d$-dimensional centered cell space. Denote the resulting whitened frame by $f_0$. It is a limit of injective whitened frames, hence a limit of exact optimizers. The Bayes accuracy of the noisy experiment varies continuously with the centroids at any fixed $\sigma>0$: Gaussian shifts are continuous in total variation, and the Bayes accuracy is $n^{-1}$ times the integral of the largest conditional density. At the limiting frame that maximum is at most the sum of the $d+1$ distinct cell densities, so $A_\sigma(f_0)\le(d+1)/n$.
+
+For the matching lower bound let $\sigma_j\downarrow0$ and choose arbitrary exact optimal frames $f_j$. The compact whitening manifold admits a convergent subsequence $f_j\to f_\infty$ (the same argument applies to a subsequence realizing the liminf). The limit has at least $d+1$ distinct code values because its centered frame has rank $d$. Fix one representative per limiting cell; classify by nearest \emph{limiting} cell center and output its representative. Every representative state converges in probability to its own distinct center in the noisy experiment. Thus each is classified correctly with probability approaching one, and the overall lower limit of success is at least $(d+1)/n$. Combining this with the upper bound proves \eqref{eq:permnop}.
+\end{proof}
+
+The theorem is a capacity-versus-precision obstruction at \emph{exact} optimum. It does not assert that a typical optimum behaves poorly. For $d<n-1$ the noncommuting minimax limit quantifies precisely the possibility of poorly conditioned codes; for full width the pointwise and minimax limits agree. The finite action group here is deliberately rich. Adding all products of action words gives no new constraints, since any word is again a permutation and an injective encoder has perfect conditional prediction for it.
+
+\begin{corollary}[Exact channel-aware calibration for permutation control]\label{cor:permchannel}
+If the training predictor sees the same arbitrary channel $Z$ as deployment in the permutation world, its optimized prediction loss satisfies
+\[
+ \frac{n-1}{2dn}J_Z(f)\ \le\ 1-A(Z)\ \le\ \frac{n-1}{dn}J_Z(f),
+ \label{eq:permc}
+\]
+where $A(Z)$ is the best goal success. In fact for posterior probabilities $p_i$,
+\[
+ J_Z(f)=\frac{dn}{n-1}\E\left[1-\sum_i p_i^2\right].
+\]
+Under a noiseless cardinality budget $M\le n$ permitting whitening, the exact optimum has loss $d(1-(M-1)/(n-1))$; every optimizer's best goal success is $M/n$.
+\end{corollary}
+\begin{proof}
+Here $P_a$ is a permutation, hence irreducible full-state risk is zero. Every ordered pair of distinct states maps uniformly to one of the $n(n-1)$ ordered pairs. Whitening gives the squared signature distance $2dn/(n-1)$ for every distinct pair, regardless of $f$. Substitute into the posterior-variance identity for $D_Z(f)$ and use $1-\max_i p_i\le1-\sum p_i^2\le2(1-\max_i p_i)$. A chosen permutation succeeds exactly on its preimage of the goal, so Bayes classification error equals goal regret. The last statement follows from the partition loss of Theorem \ref{thm:perm}, strictly decreasing with the number of cells; for equal state priors, optimal classification from a noiseless code succeeds on one representative of each cell.
+\end{proof}
+
+For this family, $T_{ij}$ is a positive scalar times the identity on the centered space by the same permutation-averaging argument, so the signature margin in Theorem \ref{thm:uniformcal} is positive at every width. In particular the noisy training objective certifies the noisy control risk even though the noiseless training objective has zero-loss codes with arbitrarily small pair separations. The coefficient is two-sided, not just a sufficient loss bound. There remains no promise that an arbitrary finite-width encoder achieves low noisy-training loss.
+
+\subsection{Uniform predictor complexity repairs the defect}
+
+Suppose instead each prediction head is required to be globally $L$-Lipschitz, using the Euclidean metric on both codes. In finite states the constrained head optimization has minima: equivalently choose finitely many prediction vectors $y_i$ with $\norm{y_i-y_j}\le L\norm{f_i-f_j}$ (sufficient by Kirszbraun), and minimize weighted squared risk. On the compact whitening manifold the predictor tables can be restricted to a compact sublevel (the zero head is a uniform finite-loss comparator and all state weights are positive). Joint continuity of those constraints gives existence of a global minimizer, unlike the unrestricted case. We do not assume every minimizer of a Lipschitz-only problem has small loss.
+
+In the permutation family write $J_L(f)$ for the optimized average prediction loss with this constraint and $D_{ij}=\norm{f(i)-f(j)}$.
+\begin{theorem}[Head sensitivity and a geometric capacity boundary]\label{thm:lip}
+For every pair $i\ne j$,
+\begin{equation}
+ D_{ij}\ge\frac{\left(\sqrt{2dn/(n-1)}-\sqrt{2nJ_L(f)}\right)_+}{L},\qquad L>0.
+ \label{eq:lip}
+\end{equation}
+A frame has zero loss exactly when it is injective and its distance aspect ratio $\max_{i\ne j}D_{ij}/\min_{i\ne j}D_{ij}$ is at most $L$. In particular zero loss with $L=1$ is possible if and only if $d=n-1$. For any $L\ge1$, zero loss implies
+\[
+ n\le(1+2L)^d.
+\]
+For zero-loss frames and fixed finite $L$, the one-step noisy control error under Gaussian noise is bounded uniformly by $(n-1)\Phi(-\sqrt{2dn/(n-1)}/(2L\sigma))$, truncated at one.
+\end{theorem}
+\begin{proof}
+For a pair $i,j$ and action $a$ the weighted pair-error bound applied to the deterministic outputs $f(a(i)),f(a(j))$ yields loss at least $(D_{a(i)a(j)}-LD_{ij})_+^2/(2n)$. This is a special case of \eqref{eq:pairrisk}. Under the uniform permutation, the ordered image pair is uniform over distinct ordered pairs. Whitening and centering imply $\E_a D_{a(i)a(j)}^2=2dn/(n-1)$. For $Y\ge0$, $Y\le(Y-c)_++c$; the triangle inequality in $L^2$ gives $\norm{(Y-c)_+}_2\ge(\norm Y_2-c)_+$. Apply this with $c=LD_{ij}$ and solve for $D_{ij}$ to obtain \eqref{eq:lip}.
+
+At zero risk, all action heads interpolate exactly the action on the finite set of codes. A collapsed pair would, by permutation coverage, force every pair to collapse, contradicting whitening. If injective, all action interpolation constraints hold exactly when the maximum output distance divided by the minimum input distance is at most $L$. Each such map can be extended to $\R^d$ by Kirszbraun. With $L=1$ all distances are equal, and $n$ equidistant points require dimension at least $n-1$ (their centered Gram matrix has rank $n-1$). The whitened simplex realizes equality. For the packing bound, disjoint open balls of radius half the minimal pair distance centered at the $n$ code points fit in a ball of radius the diameter plus that radius. The volume ratio is at most $(1+2L)^d$. Finally, for an equal-prior noisy observation of a fixed centroid, the probability of being closer to any fixed other centroid is $\Phi(-D_{ij}/(2\sigma))$, as seen by projecting the Gaussian noise onto the separation vector. Sum over competitors and use \eqref{eq:lip} at zero loss.
+\end{proof}
+
+The Lipschitz condition is a constraint on the predictor itself, not just the output marginal. This is a positive and negative capacity statement in the same model: widening an encoder without regulating its predictor need not help uniformly until full width, whereas restricting the predictor trades off attainable loss, geometric conditioning, and dimension. A lower bound on the dimension for $L$ to permit zero loss is not generally sufficient (a sphere-packing problem remains). The full proof of \eqref{eq:lip} also shows why the strict collision threshold $d/(n-1)$ appears again when a small pair distance must be acted on by a uniformly bounded head.
+
+\section{A separate exact boundary for affine heads: the action representation theorem}
+
+The nonlinear-head conclusion changes dramatically if the predictor is affine, a common theoretical and practical restriction. We give an exact solution for uniform deterministic group actions, including the previous permutation family, allowing \emph{arbitrary} nonlinear encoders on the finite world. The obstruction is the integer dimensions of irreducible action subspaces rather than the ability to encode arbitrarily precise real numbers. Koopman-invariant and controllability perspectives on JEPA already appear in Ruiz-Morales et al. \cite{koopman} and Toso et al. \cite{toso}; LiND-JEPA explores separate linear and nonlinear predictor branches \cite{lind}. The theorem below gives an exact nonzero optimum and equality classification for a different group-action setting.
+
+Let a finite group $G$ act on the finite state set preserving $\mu$. Use all $g\in G$ as uniform training actions so their operators on the real centered space $\calH$ are orthogonal. Composition conventions may give the opposite representation; its image is still the same finite group of orthogonal operators. Let $m_1,\ldots,m_s$ be the dimensions of the real irreducible summands of this representation, with multiplicities. For a whitened encoder of width $d$ and affine action-dependent heads let $J_{\rm aff}$ denote the optimized squared loss. The mean is zero, so intercepts vanish; the optimal matrix head is the cross-moment (ordinary least squares with white inputs). Thus
+\[
+ J_{\rm aff}(f)= d-|G|^{-1}\sum_{g\in G}\norm{F^*P_gF}_F^2
+             = d-\Tr(\Pi_V\mathcal E(\Pi_V)),
+ \qquad \mathcal E(M)=|G|^{-1}\sum_{g\in G}P_g^*MP_g.
+\]
+The group average $\mathcal E$ on matrices is the orthogonal projection (in Frobenius inner product) onto the commutant, because it is idempotent and self-adjoint by reindexing inverses. In particular
+$\Tr(\Pi_V\mathcal E(\Pi_V))=\norm{\mathcal E(\Pi_V)}_F^2$.
+
+\begin{theorem}[Exact affine-head capacity under a finite group]\label{thm:group}
+For this model
+\begin{equation}
+ \boxed{\min_f J_{\rm aff}(f)=
+ d-\max_{\substack{0\le r_j\le m_j,\ r_j\in\mathbb Z\\ \sum_j r_j=d}}
+       \sum_{j=1}^s\frac{r_j^2}{m_j}.}
+ \label{eq:group}
+\end{equation}
+The maximum is attained by choosing a full sum of invariant irreducible subspaces and, if necessary, an arbitrary $r$-dimensional plane within one remaining irreducible subspace; the total dimension is $d$. Every minimizer has such a decomposition, with an allocation attaining the maximum (the decomposition may vary within equivalent copies). Zero loss is possible if and only if $d$ is a subset sum of the irreducible dimensions; the zero-loss planes are exactly the invariant $d$-planes.
+\end{theorem}
+\begin{proof}
+Put $A=\mathcal E(\Pi_V)$. It is a real self-adjoint positive contraction with trace $d$ and commutes with the group. Each eigenspace of $A$ is invariant and decomposes orthogonally into irreducibles by complete reducibility of orthogonal representations. On these irreducible summands $A$ has constant eigenvalues $\alpha_j\in[0,1]$ with multiplicities $m_j$. The multiset of their dimensions is the same as for the original representation, by uniqueness of the multiplicities of irreducible types. Set $x_j=m_j\alpha_j$. Then
+\[
+ \norm{A}_F^2=\sum_j x_j^2/m_j,\qquad 0\le x_j\le m_j,\quad\sum_jx_j=d.
+\]
+This strictly convex quadratic attains its maximum over the box intersected with the sum hyperplane only at vertices: any nonvertex is an interior point of a nontrivial segment in the polytope, and strict convexity makes one endpoint have larger value. A vertex has at most one coordinate not at its endpoints, since two such coordinates admit a compensating perturbation. Since $d,m_j$ are integers, the remaining coordinate is also an integer. This proves the upper bound by the right side of \eqref{eq:group}.
+
+Conversely, an allocation maximizing that finite sum has at most one partial coordinate by the same strict-convexity/vertex argument (or maximize over the continuous polytope first, whose vertices are integral). Fix such an orthogonal decomposition into irreducibles. Take $V$ containing the allocated full summands, no part of the zero summands, and any $r_j$-plane in the partial summand. Its projection is block diagonal. The group average of the partial projection on an irreducible is self-adjoint, commutes with the group, and hence is scalar: each distinct real eigenspace would give a proper invariant subspace. Trace fixes that scalar at $r_j/m_j$. So the constructed frame attains \eqref{eq:group}.
+
+For all minimizers, the eigenvalues of $A$ must realize a maximizing vertex in the decomposition above. If $A=I$ on an irreducible, then for any unit vector there, the expectation of the squared projection norm of its group translates is one. All terms are at most one, so even the identity group element forces the vector to lie in $V$. If $A=0$, the same argument forces orthogonality to $V$. The only remaining part of $V$ is a plane of the allocated dimension in the possible partial irreducible. This proves the characterization. Finally $r_j^2/m_j\le r_j$ with equality only at endpoints; equivalently the Frobenius norm is unchanged by the orthogonal projection $\mathcal E$ exactly when $\Pi_V$ commutes with the group. This proves the subset-sum criterion and invariant-plane condition.
+\end{proof}
+
+\begin{corollary}[Affine and nonlinear heads can disagree at every width]
+For the full permutation action group on $n$ states, the centered real permutation representation is irreducible (any nonconstant invariant subspace contains a difference of two standard basis vectors, by subtracting an appropriate transposition, and therefore their span). Consequently every whitened $d$-frame is affine-head optimal and the exact optimum is $d(1-d/(n-1))$. For $d<n-1$ some affine-head global minimizers actually merge states, unlike the unrestricted-head minima in Theorem~\ref{thm:perm}. The smallest noiseless one-step goal success across affine-head optima is exactly $(d+1)/n$; the largest is one.
+\end{corollary}
+\begin{proof}
+The sole irreducible dimension is $n-1$, so \eqref{eq:group} gives the score $d^2/(n-1)$ for every rank-$d$ plane. A centered whitened frame has at least $d+1$ distinct row values; the goal classification success from its noiseless code is their count divided by $n$. The cell-constant basis with one large cell used in Theorem~\ref{thm:noise} attains $d+1$ values; generic injective frames attain $n$.
+\end{proof}
+
+The action group result does not extend by substitution to arbitrary nonuniform action weights, stochastic noninvertible transitions, or a head with an arbitrary finite network class. It does establish a class-wide mathematical capacity obstruction: even making the encoder arbitrarily nonlinear cannot circumvent a mismatch between the representation width and irreducible action dimensions when the head is affine. Conversely, an unrestricted nonlinear head in the same class can attain zero loss with width one. The difference is intrinsic to the predictor architecture.
+
+\section{Continuous exact-Gaussian control at chance}
+
+The previous family uses whitening of discrete states (an exact Gaussian law is not realizable on finitely many states). We give a distinct continuous family with a hard Gaussian marginal and action-conditioned perfectly predicted dynamics. Let $A$ be uniform on $\{0,\ldots,K-1\}$ with $K\ge2$ and let $U_1,\ldots,U_d$ be independent uniforms on $[0,1)$, independent of $A$. The state is $(A,U_1,\ldots,U_d)$. Actions are all permutations of the $K$ task classes, leaving the uniforms unchanged. The one-step goal is to send $A$ to 0; a full-state policy does so with probability one.
+
+For $N\ge1$ write $NU_1=j+r$ with integer $j\in\{0,\ldots,N-1\}$ and $r\in[0,1)$. Define
+\begin{equation}
+ V_N=\frac{j+(A+r)/K}{N},\quad
+ f_N=(\Phi^{-1}(V_N),\Phi^{-1}(U_2),\ldots,\Phi^{-1}(U_d)),
+ \label{eq:interleave}
+\end{equation}
+where values at null endpoints may be set arbitrarily. $V_N$ is uniform unconditionally and the map $(A,U_1)\mapsto V_N$ is invertible almost surely: recover $j$ and the fractional part of $NV_N$, then recover $A$ and $r$. Hence $f_N$ is an essentially invertible Gaussian encoder for every $N$. The construction uses the same interleaving mechanism studied by Chen \cite{chen} to demonstrate arbitrary precision in codes; here its role is to construct a controlled exact-Gaussian zero-loss family and evaluate its minimax control guarantee, not to claim interleaving itself as a new mathematical technique.
+
+\begin{theorem}[Hard Gaussianity and all prediction horizons cannot certify noisy control]\label{thm:gauss}
+For any positive finite number of actions and horizons chosen from the specified permutations, every $f_N$ has zero squared prediction loss with arbitrary measurable heads and exact $N(0,I_d)$ marginal. In the model with all class permutations available during deployment, for any fixed $\sigma>0$ the optimal goal success from $f_N(X)+\sigma G$ tends to $1/K$ as $N\to\infty$. The worst-case success over exact optimizers therefore equals chance for every fixed positive $\sigma$, even though every specified $f_N$ allows perfect noiseless control.
+\end{theorem}
+\begin{proof}
+Given $f_N(X)$ one recovers $X$ mod null sets, so every deterministic action or action word has exactly predictable future code. With the hard Gaussian constraint, zero loss is the global lower bound. Conditional on $A=a$, $V_N$ is uniform on the $a$th subinterval of each of the $N$ equal strata. These conditional laws converge weakly to uniform: integrals of uniformly continuous functions on $[0,1]$ differ from the uniform average by at most their modulus of continuity over intervals of length $1/N$. The quantile map $\Phi^{-1}$ is continuous on $(0,1)$ and endpoints have zero limiting probability. Conditional Gaussianized laws converge weakly to the standard Gaussian by truncating the endpoints (the conditional laws are bounded by $K$ times uniform). The remaining coordinates are independent of the class. Thus the conditional vector laws all converge weakly to $N(0,I_d)$.
+
+After adding independent Gaussian noise of positive variance, conditional densities converge pointwise to the common density of $N(0,(1+\sigma^2)I_d)$, since the Gaussian convolution kernel as a function of its mean is bounded and continuous. All conditional densities integrate to one, so convergence is also in $L^1$ by Scheff\'e's lemma. With equal class priors the best success of choosing a permutation is the Bayes accuracy of classifying the original class; it is $K^{-1}$ times the integral of the largest of the conditional densities. Its difference from $1/K$ is bounded above by the sum of the $L^1$ discrepancies divided by $K$. This tends to zero. Chance is achievable for all encoders by a constant action, proving the minimax assertion. The deterministic inverse of every $f_N$ gives the noiseless result.
+\end{proof}
+
+This construction retains \emph{all} information, not merely a sufficient statistic. It exposes a distinct limitation of the unconstrained predictor interpretation of exact Gaussian regularization: the output law alone cannot prohibit arbitrarily fine semantic distinctions. The same argument works for mappings to other atomless prescribed laws by splitting each small output cell into class subcells of equal mass. For a soft finite-batch marginal penalty, all $f_N$ have exactly the same expected penalty as one another. We do not assert that this penalty's minimizing law is Gaussian at fixed batch size, or that these $f_N$ are global optima of a different LeJEPA alignment loss. These are zero predictive loss optima under a hard marginal constraint, and the regularization relaxation theorem determines what further hypotheses are needed for a soft total-objective claim.
+
+\begin{corollary}[Law-only soft regularization cannot uniformly repair the noisy-control gap]\label{cor:soft}
+Retain the continuous permutation-control world, but replace the hard Gaussian constraint by a marginal cost $R(f)=\mathcal R(\Law(f(X)))$ continuous in the $2$-Wasserstein metric on finite-second-moment output laws. Assume its infimum $r_*$ is finite. Then $\inf J=r_*$ and for every $\epsilon>0$, $\sigma>0$ and $\eta>0$ there is an injective encoder with exactly zero prediction loss, $J(f)<r_*+\epsilon$, and best noisy goal success at most $1/K+\eta$. If $\mathcal R$ attains its minimum at an atomless law, the same conclusion holds for exact global minimizers. In particular this covers the expected finite-batch per-view fixed-grid characteristic-function penalty combined with the unrestricted predictive head, whether or not its preferred law is Gaussian.
+\end{corollary}
+\begin{proof}
+Every encoder's loss is at least $r_*$. Approximate a near-minimizing output law by an atomless law $\nu$ of finite second moment, for instance by adding an arbitrarily small independent nondegenerate Gaussian perturbation to that law. This approximation converges in $W_2$, retaining marginal cost within $\epsilon$ by continuity. If a minimizing atomless law is given, use it unchanged.
+
+Partition $\R^d$ into countably many Borel cubes of diameter at most $h$. In each positive-mass cube divide its $\nu$-mass into $K$ disjoint Borel pieces of equal mass, possible by atomlessness. Conditional on $A=a$ use a measure-preserving isomorphism from the atomless source space $(U_1,\ldots,U_d)$ to the normalized union of the $a$-th pieces over all cubes. These disjoint images make the whole code essentially injective; its unconditional law is exactly $\nu$. The conditional output law of each class has precisely the same mass as $\nu$ in every cube, and finite second moment (it is dominated by $K\nu$). Coupling within each cube bounds its Wasserstein distance to $\nu$ by $h$. Consequently as $h\downarrow0$ the Gaussian-smoothed conditional densities converge in $L^1$ to the same convolution $\nu*N(0,\sigma^2I)$, by the pointwise and Scheff\'e argument of Theorem \ref{thm:gauss}. Predictive loss is exactly zero for every such code by invertibility and deterministic transitions. Taking the two approximations in the indicated order proves the infimum and success assertions; the atomless minimizing-law case needs only the cube approximation. For the expected SIGReg penalty, $W_2$ continuity follows by coupling each sample independently, using the bounded exponential Lipschitz estimate; the finite weights and bounded projection directions allow averaging.
+\end{proof}
+
+The assertions here concern noisy readout of the trained representation, with the training predictor seeing its noiseless code. If a noise channel or finite-precision quantizer is imposed also \emph{during predictive training}, the decoder cannot in general implement the same information-preserving inverse; that modified objective is not equivalent to the one analyzed here.
+
+\begin{proposition}[Training with Gaussian noise need not suffice without signature excitation]\label{prop:gausschannel}
+Supply the predictor in the continuous class-permutation world of Theorem \ref{thm:gauss} with the noisy code $f(X)+\sigma G$ during training as well as deployment. Keep the exact $N(0,I_d)$ output law and use noiseless future features as targets. For every $\sigma>0$ the optimal training loss is $d\sigma^2/(1+\sigma^2)$, yet there is an exact optimizer with chance goal success $1/K$. Moreover, the invertible $f_N$ in \eqref{eq:interleave} approach this noisy-training optimum while their goal success tends to chance.
+\end{proposition}
+\begin{proof}
+For any feasible code put $Y=f(X)+\sigma G$ and $T_a=f(aX)$. The marginal of $T_a$ is standard Gaussian. Because the noise is independent and $T_a$ and $Y$ are conditionally independent given $f(X)$, data processing gives
+\[
+ I(T_a;Y)\le I(f(X);Y)=\tfrac d2\log(1+\sigma^{-2}).
+\]
+For a standard Gaussian target, any observation with mutual information $I$ has Bayes squared error at least $d\exp(-2I/d)$. This follows by bounding the conditional differential entropy using the conditional covariance trace and the Gaussian maximum-entropy inequality, averaged with Jensen; it is the standard Gaussian rate-distortion lower bound \cite{cover}. Thus the loss for each action is at least $d\sigma^2/(1+\sigma^2)$. The encoder $f_0=(\Phi^{-1}(U_1),\ldots,\Phi^{-1}(U_d))$ ignores $A$, is feasible, and every action leaves its features unchanged. The Gaussian linear conditional-mean estimator $Y/(1+\sigma^2)$ attains the lower bound. Its goal success is chance.
+
+For each fixed state outside null endpoints, $V_N-U_1\to0$. Consequently $f_N(X)\to f_0(X)$ pointwise almost surely; both vectors have exactly the same Gaussian marginal, which implies uniform integrability of their squared differences, so convergence holds in $L^2$. The same applies after any class permutation, because such an action preserves the state law and $f_0$. Evaluating the fixed linear Gaussian-denoising head on the noisy $f_N$ then gives loss converging to the lower bound. The optimal heads can do no worse. The goal success convergence was already proved in Theorem \ref{thm:gauss}.
+\end{proof}
+
+This counterpoint explains the role of signature excitation: the class-only transitions can leave almost all variation of a learned representation in the background. Training noise is decisive in a rich state-permutation family whose controlled signatures separate every task; it is not a universal remedy for self-selected targets.
+
+\section{What changes with actions, data and objectives?}
+
+\paragraph{Actions, future horizons, and views.}
+For a new finite family of conditional pairs, including arbitrary action words or horizons with common marginals, replace $P_a$ and weights in \eqref{eq:B} and in $C_\pi$. This completely specifies the test for each new objective. Adding predictive constraints can change both spectral rankings and closure conditions; no monotone increase of the two thresholds is asserted in general. The permutation and Gaussian examples show that even every word of a rich deterministic action family fails to give robust control under an unrestricted head. For a pure alignment objective, $B$ is replaced in the relaxed score by the appropriate weighted symmetric part of the view kernels, and there is no $Q_f$ prediction defect. Actual and approaching collisions then share a threshold. A batch-coupled encoder, trainable asymmetric target, restricted neural head, or nonstationary input protocol requires a new model.
+
+\paragraph{A finite-data diagnostic, not a generalization theorem.}
+If the reference measure is known, assume each centered operator $P_a$ is estimated by $\widehat P_a$ with norm error at most $\delta$ in $L^2(\mu)$. They need not be contractions, in which case $\norm{\widehat P_a}\le1+\delta$. Then
+\[
+ \norm{\widehat B-B}\le 2\delta+\delta^2
+\]
+by the product difference identity; the same bound holds for every compressed operator $B_\pi$. Ky Fan scores of two self-adjoint matrices differ by at most $d$ times their norm difference by the variational principle. Thus each estimated threshold in \eqref{eq:gapformula} differs from its true value by at most $2d(2\delta+\delta^2)$ when the relevant subspace has dimension at least $d$. This is a uniform operator-estimation certificate, not a rate for stochastic optimization or an unknown stationary measure. More data may reduce estimation uncertainty; it does not change a zero population threshold or break observational equivalences. The examples are constructed at known population optimum, so no finite-data error is required for failure.
+
+\section{Numerical checks and scope}
+
+Figure~\ref{fig:checks} illustrates three distinct exact constructions. The accompanying Python code enumerates finite state partitions for random small stationary worlds, checks the compressed spectral costs, verifies the sharp pair-threshold reduction against optimization over coarser partitions, and checks permutation group averaging. In the rank-one example it verifies the analytic expression for injective perturbed encoders. We additionally check the channel-aware transfer identity and its permutation specialization with finite posterior tables. The finite noisy-control illustration uses a fixed random seed and a Monte Carlo nearest-centroid rule; it is not a certified risk computation. In the continuous Gaussian example, conditional on $Y=Z+\sigma G=y$ for a standard normal $Z$, the posterior law of $Z$ is $N(y/(1+\sigma^2),\sigma^2/(1+\sigma^2))$. For each class one sums normal probabilities over the interleaved quantile intervals, then integrates the largest posterior class probability using Gaussian quadrature, with order comparison. No neural-network training or real-world data are used.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{limits_checks.pdf}
+\caption{Reproducible checks of the explicit constructions: (a) the loss approaches an unattained infimum while the limiting collision has higher loss; (b) in a 12-state permutation-control example of width 3, all tested injective codes have zero training loss while a noisy goal classifier deteriorates toward the four-cell limit as the perturbation shrinks; (c) interleaving four equiprobable classes in an exactly Gaussian code drives the optimal noisy class decoder toward chance as the number of strata grows. Quadrature and Monte Carlo are diagnostics, not formal proofs.}
+\label{fig:checks}
+\end{figure}
+
+\paragraph{What appears distinct from previous work.}
+The conditional projection identity is elementary and already closely related to Chen's one-factor decomposition in \cite{chen} and conditional-expectation spectral work. In a targeted audit of Chen's 158-page follow-up we found exact overlap with the unpenalized single-kernel whitened infimum (B5.2), the nonattainment phenomenon (range-I and B2.1), and the fixed-signature quotient (A2.1), and prior spectral-budget arguments (C3.1). Accordingly none is claimed as new here; the generalizations to fixed atomless law constraints, the paired collision thresholds, and the spectral tests for uniform channel-aware decision calibration are the candidate contributions. Interleaving, measurable probability-space isomorphisms, Ky Fan maximization, state partitions, control sufficiency and Gaussian channel limits are established tools. The proposed contributions concern their combination into an exact relaxation and discontinuity theorem for the \emph{optimized shared-encoder objective}, a complete finite optimizer-partition criterion, the sharp channel-aware decision calibration criteria over all nearly optimal codes and information channels, sharp \emph{actual versus approaching} collision thresholds, and the exact group-action affine-head capacity, zero-loss minimax capacity and bounded-head repair in a rich controlled model. We do not claim first discovery of the insufficiency of an arbitrary learned target, Gaussian non-identifiability, or capacity-dependent failures. Levy et al. explicitly treat a finite-precision entropy budget and conditional-Gaussian error model; our unlimited-precision relaxation and positive-noise deployment conditions address a complementary idealization. A geometric-supervision route to finite-sample co-Lipschitz guarantees is given by Bensoussan et al. \cite{metric}; our bounded-head repair instead concerns an unlabelled finite deterministic permutation family. The closest recent work includes the longer Chen working paper \cite{chen2}, which discusses global minimizers, width, noisy deployment and self-target comparison chiefly with optimized affine heads in its Gaussian examples; Levy et al.'s predictive-closure characterization \cite{closure}; and Xu's global counterexamples for specific soft Gaussian regularizers \cite{xu}. The distinctions require a complete independent priority audit before any historical or strong novelty claim. A classical predictive-state representation or bisimulation theorem concerns a sufficient representation, whereas here the training optimization's optimizer set and stability are the objects tested.
+
+\paragraph{What remains open.}
+Even these exact criteria do not yet constitute a theorem about all JEPAs: genuine masked asymmetric context and target encoders, fixed-size architectures, batch normalization across views, stop-gradient and EMA training, finite-sample and finite-compute learning are outside the completed model. Our results show that exact predictability, all actions and horizons, and Gaussianity are insufficient for uniform robust control in a sharply stated model; a population statement cannot by itself establish the prevalence of unreliable solutions in pretrained robot or vision systems. Priority, external proof checking, scalability of partition tests, and empirical relevance remain prerequisites for broader claims.
+
+\begin{thebibliography}{99}
+\bibitem{lecun} Y. LeCun. A Path Towards Autonomous Machine Intelligence. OpenReview, 2022.
+\bibitem{ijepa} M. Assran et al. Self-supervised learning from images with a joint-embedding predictive architecture. CVPR, 2023. \url{https://arxiv.org/abs/2301.08243}.
+\bibitem{lejepa} R. Balestriero and Y. LeCun. LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics. 2025. \url{https://arxiv.org/abs/2511.08544}.
+\bibitem{klindt} D. Klindt, Y. LeCun, R. Balestriero. When Does LeJEPA Learn a World Model? NeurIPS 2026. \url{https://arxiv.org/abs/2605.26379v2}.
+\bibitem{zhang} X. Zhang et al. On the Identifiability of Controlled World Models. 2026. \url{https://arxiv.org/abs/2607.22430}.
+\bibitem{closure} M. Levy, A. Lidayan, Y. Goldberg. Predictive Closure: A Set-Level Characterization of JEPA's Feature Selection. 2026. \url{https://arxiv.org/abs/2610.27364}.
+\bibitem{xu} A. Xu. Good Views Are Not Enough: Global Counterexamples for Gaussian-Regularized JEPAs. 2026. \url{https://arxiv.org/abs/2611.12137}.
+\bibitem{chen} T. Chen. Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation Learning. 2026. \url{https://arxiv.org/abs/2612.26987}.
+\bibitem{chen2} T. Chen. What Does a Predictive Objective Select? Why JEPA Alone May Not Be Enough for General-Purpose World Models. Working paper, 2026. \url{https://github.com/jsmy-CTH/predictive-representations}.
+\bibitem{metric} A. Bensoussan, M.-N. Phung, M.-B. Tran. Finite-Sample Metric Non-Collapse for Geometrically Supervised Latent World Models in Control. 2026. \url{https://arxiv.org/abs/2608.07265v2}.
+\bibitem{rokhlin} V. A. Rokhlin. On the fundamental ideas of measure theory. American Mathematical Society Translations, Series 1, 10:1--54, 1962.
+\bibitem{kyfan} K. Fan. On a theorem of Weyl concerning eigenvalues of linear transformations. I. Proceedings of the National Academy of Sciences, 35(11):652--655, 1949.
+\bibitem{kirsz} M. D. Kirszbraun. \"Uber die zusammenziehende und Lipschitzsche Transformationen. Fundamenta Mathematicae, 22:77--108, 1934.
+\bibitem{koopman} P. Ruiz-Morales, D. Vanoost, D. Pissoort, M. Verbeke. Koopman Invariants as Drivers of Emergent Time-Series Clustering in Joint-Embedding Predictive Architectures. AAAI 2026. \url{https://arxiv.org/abs/2511.09783v2}.
+\bibitem{toso} L. F. Toso, Y. LeCun, J. Anderson, O. Bounou. Preserving Unstable Modes Through Inverse Dynamics in JEPA World Models. 2026. \url{https://arxiv.org/abs/2610.07540}.
+\bibitem{lind} H. Shen et al. LiND-JEPA: Structured Linear-Nonlinear Dynamics for Latent World Models. 2026. \url{https://arxiv.org/abs/2611.40543}.
+\bibitem{cover} T. M. Cover and J. A. Thomas. Elements of Information Theory. 2nd ed., Wiley, 2006.
+\bibitem{psr} M. L. Littman, R. S. Sutton, S. Singh. Predictive Representations of State. NeurIPS, 2001. \url{https://papers.nips.cc/paper/2001/hash/1e4d36177d71bbb3558e43af9577d70e-Abstract.html}.
+\bibitem{bisim} N. Ferns, P. Panangaden, D. Precup. Metrics for Finite Markov Decision Processes. UAI, 2004. \url{https://arxiv.org/abs/1207.4114}.
+\end{thebibliography}
+\end{document}
