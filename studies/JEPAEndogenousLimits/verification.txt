@@ -1,0 +1,7 @@
+Exact rational finite-window latent path equality / normalization: 420
+Exact adaptive exploration path equality and delayed chance decisions: 192
+Rank-deficient anchor disjoint witness, reversible all-horizon blindness: 2550 max contrast residual 2.00839928189706e-15
+Stochastic-encoder posterior pairwise sketch and TV certificate: 1080 max identity residual 7.105427357601002e-15
+Finite-horizon lifted-model policy calibration with explicit coverage: 900 min slack 0.5046538370004793
+Sharp contrast-graph ball witnesses and complete-design optimum: 391 max equality residual 3.9968028886505635e-15
+TOTAL 5533 assertions passed; NumPy 2.3.5 SciPy 1.17.0

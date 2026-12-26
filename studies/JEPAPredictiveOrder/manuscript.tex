@@ -1,0 +1,378 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\sgn}{\operatorname{sign}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\one}{\mathbf{1}}
+\title{The Order of Predictive Learning\\[4pt]
+\large Exact observability, policy regret and sample complexity limits of finite-order joint-embedding prediction}
+\author{Research manuscript draft for independent mathematical review}
+\date{26 December 2026}
+\begin{document}
+\renewcommand{\labelitemi}{$\bullet$}
+\maketitle
+\begin{abstract}
+A predictive objective can only distinguish dependencies exposed by its observation protocol. We define the order of a predictive learning procedure by the raw observations that can jointly affect an objective term or a training transcript, rather than by latent width, number of heads or the number of selected target embeddings. We establish a general necessary-and-sufficient identification theorem for finite causal experiments: the maximum ambiguity of a policy value under incomplete observation marginals is precisely a dual approximation distance on the causal process polytope, with a robust version for approximate marginals. The minimax policy regret over every observation-equivalence class is an exact finite optimization problem. In a fully observed Markov family that mixes in two steps, the entire collection of order-$k$ interventional marginals reveals precisely the Fourier coefficients of an arbitrary bounded response function up to degree $k-1$. We give the exact $L^1$ approximation characterization of each policy's value ambiguity, a minimax regret dual and the necessary-and-sufficient sign criterion for common optimal control. For every $n$, two worlds agree on every proper marginal of an $n+1$-coordinate dependency, at every open-loop horizon; all bounded-order learned-target losses and allowed batch regularizers have identical landscapes in the two worlds, yet optimal actions are opposite and worst-case deployment regret is $1/2$ in the noiseless case. A separate stationary finite-state construction gives the same hierarchy for temporal observations, with geometric mixing. Random masking yields an exact erasure-and-noise statistical experiment, hence a sharp exponential data barrier when complete configurations occur with exponentially small probability, and an adaptive exposure-count identity. A weighted Fourier identity equates anchored prediction gain and statistical separation, and exact minimax mask design shows how variable-cardinality full-context exposures change the worst-case coverage from exponential to linear at the same expected observation cost. At the critical order, an anchored binary-target JEPA admits an optimality guarantee in the same family. These are information and observation-order theorems, not a claim that arbitrary full-context JEPAs are impossible. The mathematical analogy to bounded-order perceptrons is the distinction between increasing model resources and changing the underlying admissible order.
+\end{abstract}
+
+\section{Introduction: what is a predictive order?}
+Minsky and Papert's analysis of perceptrons~\cite{mp} separated the number of available processing elements from the order of local predicates they could use. Their result was not an impossibility theorem for all neural networks. The analogous question here is whether increasing the capacity of an encoder or predictor can compensate for statistical dependencies that the training protocol never jointly exposes.
+
+Joint-embedding predictive architectures (JEPAs) learn a target as well as a context representation~\cite{lecun,ijepa,vjepa}. Previous impossibility results show that a particular prediction objective can lose information at every optimum~\cite{chen,chen2}. Our preceding capacity studies~\cite{v,vi,vii} analyze near-optimal learned signatures subject to particular spectral, noise and whitening assumptions, including the distinction between continuous and atomic worlds. Here we study an orthogonal bottleneck. Two causal worlds can induce the \emph{same complete population objective landscape} for every architecture and every head using a given observation-order protocol. A fixed decision with full deployment information can require different policies in those worlds. In this case even finding every optimum is not a solution to the identification problem.
+
+This perspective uses classical Fourier analysis on the Boolean cube, bounded-independence duality, statistical-query ideas, experiment comparison and minimax decision theory~\cite{odonnell,kearns,bazzi,dgjsv,blackwell}. In particular, obscured parity samples are already known to contain no signal in masked diffusion~\cite{huang}; we make no originality claim for parity orthogonality or the basic probability of an unmasked secret set. The proposed contribution is a unified set of \emph{causal decision} theorems under an observation-order protocol, with exact value ambiguity and control regret, rapidly mixing controlled examples, sharp noisy/masked sample complexity, and an anchored predictive positive theorem at the same order. It is not a computational-complexity claim about the statistical-query model, which permits full-example query functions but restricts oracle access and precision.
+
+\paragraph{Scope.}
+The order counts all raw inputs on which the learning calculation can depend. A single target token emitted by a transformer which attended to an entire video could depend on all frames. Selecting only a few outputs does not make the teacher low-order. I-JEPA explicitly masks target encoder \emph{outputs}, not inputs~\cite{ijepa}; V-JEPA likewise has contextualized target embeddings~\cite{vjepa}. Thus our spatial limitation cannot be inferred merely from the published context mask ratio. It applies when a dependency's raw inputs are never jointly accessible, for example potentially across a bounded-length temporal protocol. All claims below condition on a precise exposure rule, not on the JEPA name.
+
+\section{Finite causal experiments and order equivalence}
+For finite horizon \(H\), finite action alphabets and finite observation alphabets (with each observation optionally a tuple of coordinates), let \(p_a(o)\) be the joint law of \(o=(o_0,\ldots,o_H)\) under every fixed action word \(a=(a_0,\ldots,a_{H-1})\). Actions occur after \(o_t\) and before \(o_{t+1}\). The \emph{causal process polytope} \(\mathcal P\) consists of all these nonnegative arrays with row sums one, whose prefix observation marginals depend only on the preceding action prefix. These are affine equality constraints \(Cp=c\). Every such array is realizable by a history-dependent causal stochastic process: define conditional kernels from ratios of successive prefix probabilities, arbitrarily on zero-probability histories. The equalities ensure that they do not depend on future interventions. The converse follows by sequential generation. Thus \(\mathcal P\) contains Markov and partially observed models but does not impose either.
+
+A raw observation atom is a specified observation coordinate at a specified time (a whole frame may be taken as one atom, if that is the declared granularity). Let \(\mathcal S\) be a collection of accessible subsets of these atoms, possibly different for each action word. Define \(M_\mathcal S p\) to be the collection of exact joint marginal tables of these subsets under the corresponding fixed words. Order \(k\) means all subsets of size at most \(k\) are available, or a subset of those marginals. The effective exposure of a dependency is the union of everything accessible from the same underlying trial. Masks, actions and selection of indices must be independent of unseen outcomes, or decisions must depend only on already recorded parts of the transcript. A mask itself that leaks unobserved values, a full-data teacher, rewards or other side channels not counted in the atoms, or an intervention policy computed from unseen values changes the protocol.
+
+\begin{theorem}[Complete order equivalence]\label{equiv}
+For fixed finite experiments, two causal worlds \(p,q\) satisfy \(M_\mathcal S p=M_\mathcal S q\) if and only if every bounded loss depending on an allowed raw subset and its fixed intervention has the same expectation in the two worlds. Consequently any JEPA population objective built from such losses has the same landscape at every parameter, including after optimizing over arbitrary allowed encoders and predictors, adding distribution penalties of permitted views and coupling any number of independent permitted observations in a batch. Adaptive choices of queries on independent fresh trials cannot distinguish the two worlds if every reply law comes from the same marginal collection. Adaptive queries within one trial are also indistinguishable when the union of atoms along every branch lies in \(\mathcal S\) and the intervention is fixed; conditional probabilities of partial transcripts are computed from the corresponding marginal tables.
+\end{theorem}
+\begin{proof}
+Equality of marginals implies equality of the expected value of any measurable function of them, including arbitrary learned or deterministic transformations, and independent extra randomness. A batch of independent observations has the product law, so even nonlinear batch functionals agree. Population constraints and any infimum over a common parameter domain agree pointwise. Conversely choose indicator losses for individual outcomes of every allowed table. Conditional query probabilities are ratios of prefix event probabilities; for randomized or deterministic adaptive queries, condition on the query randomness, then induct along the tree. Each leaf event fixes the selected coordinate values and is measurable in the union of the queried atoms on that branch. Thus its probability agrees as well. If a batch joins two observations of the \emph{same} trial, count their union; independence of different training batches by itself does not validate repeated querying of the same raw trial.
+\end{proof}
+The theorem does not require the loss to be quadratic, predictors to be affine, or learned targets to be fixed, and it includes marginal-only regularization. However the two worlds need not have identical finite-sample behavior if an optimizer can use entire raw trajectories or coordinate-dependent sample selection outside the allowed protocol. The information lower bounds on learning algorithms below require transcript-level order, not merely equality of population objectives.
+
+\section{A general exact identification and decision theorem}
+Let \(\Pi\) be the finite set of deterministic history-dependent policies (randomized policies can be implemented by a mixture of these). Let \(r(a,o)\) be a bounded, \emph{known} trajectory payoff. Policy value is a linear functional \(V_\pi(p)=\langle v_\pi,p\rangle\), where \(v_\pi(a,o)=r(a,o)\one\{a \text{ follows }\pi\text{ along }o\}\). For a randomized behavioral policy the indicator is replaced by the product of action probabilities. This follows by the sequential factorization of \(p_a\), including zero-probability histories. Full interventional tables suffice to evaluate all policies; observing a behavior-policy marginal alone need not.
+
+Write \(M=M_\mathcal S\) and for any vector \(z\) define the oscillation \(\operatorname{osc}_{\mathcal P}(z)=\max_{p\in\mathcal P}\langle z,p\rangle-\min_{p\in\mathcal P}\langle z,p\rangle\).
+\begin{theorem}[Exact causal identification and robust diameter]\label{id}
+For any linear value functional \(v\), and tolerance \(\epsilon\ge0\), define
+\[
+ \Delta_\epsilon(v;M)=
+ \max_{\substack{p,q\in\mathcal P\\\norm{M(p-q)}_\infty\le\epsilon}}
+       |\langle v,p-q\rangle|.
+\]
+Then
+\[
+ \boxed{\quad\Delta_\epsilon(v;M)
+ =\inf_{\lambda}\{\operatorname{osc}_{\mathcal P}(v-M^\top\lambda)
+                      +\epsilon\norm{\lambda}_1\}.\quad}              \tag{1}
+\]
+In particular a value is identified from the exact observation tables for every causal world if and only if \(v\in\operatorname{range}(M^\top)+\operatorname{range}(C^\top)\). With exact marginal observations the minimax absolute error for estimating that value across all worlds is exactly \(\Delta_0/2\). With observation \(\tilde m\) corrupted by an arbitrary unknown vector of norm at most \(\eta\) in \(\ell^\infty\), the minimax error is exactly \(\Delta_{2\eta}/2\).
+\end{theorem}
+\begin{proof}
+The feasible set of differences is symmetric, so the absolute value maximum equals the maximum of the linear objective \(\langle v,p-q\rangle\). Dualize \(M(p-q)\le\epsilon\one\) and \(-M(p-q)\le\epsilon\one\), with nonnegative multipliers \(\lambda_+,\lambda_-\). The maximum over independent \(p,q\) yields \(\operatorname{osc}_{\mathcal P}(v-M^\top(\lambda_+-\lambda_-))+\epsilon\sum(\lambda_++\lambda_-)\). At fixed difference choose its positive and negative parts. Finite-dimensional LP strong duality gives equality (primal is feasible and compact); this also handles \(\epsilon=0\). To characterize zero ambiguity, the uniform independent strictly positive world lies in \(\mathcal P\). Every \(z\in\ker C\cap\ker M\) can be perturbed by sufficiently small positive and negative multiples there without leaving \(\mathcal P\); hence zero ambiguity is equivalent to orthogonality to that kernel. Its orthogonal complement equals the indicated sum of row spaces. Conversely vectors in the sum yield known value from the constraints and marginals. For any table choose the midpoint of the minimum and maximum feasible values. No estimator can improve the radius because at the two endpoints it sees the same table. For noisy tables the feasible set is \(\{p:\norm{Mp-\tilde m}_\infty\le\eta\}\); two worlds share some such table if and only if \(\norm{M(p-q)}_\infty\le2\eta\), since the midpoint of their tables is allowed. Take the worst diameter. The midpoint estimator attains it.
+\end{proof}
+This gives a necessary-and-sufficient, finite-testable criterion for fixed policy value, without pretending that every identifiable value guarantees a learned representation will store it.
+
+\begin{theorem}[Exact control regret on an observation fiber]\label{control}
+At a feasible table \(m\), let \(\mathcal P_m=\{p\in\mathcal P:Mp=m\}\), or use any nonempty approximate fiber. If the learner only has this table, the best worst-case policy regret (over mixtures of deterministic policies) is
+\[
+ \begin{split}
+ \mathcal R(m)
+ &=\min_{\mu\in\Delta(\Pi)}\ \max_{p\in\mathcal P_m}
+       \left[\max_{\pi\in\Pi}V_\pi(p)-\sum_\pi\mu_\pi V_\pi(p)\right]\\
+ &=\max_{\nu\in\Delta(\operatorname{ext}\mathcal P_m)}
+       \left[\E_{p\sim\nu}\max_\pi V_\pi(p)
+            -\max_\pi V_\pi(\E_\nu p)\right].
+ \end{split}\tag{2}
+\]
+In particular zero regret is possible if and only if some deterministic policy is optimal for \emph{every} world in the fiber. This is a linear program in randomized policies; in the dual the adversary mixes extreme worlds.
+\end{theorem}
+\begin{proof}
+For fixed learner mixture the maximand is convex piecewise linear in \(p\); a maximum on a compact polytope occurs at an extreme point. On the finite set of extreme points and learner policies, the payoff is a finite matrix. Apply the minimax theorem; minimizing the expected regret over a learner mixture is equivalent to selecting the maximal expected policy value at the mean world. For zero regret a minimizing mixture exists by compactness, and each regret in each policy/world pair is nonnegative. Every policy in the support must therefore be optimal at all extreme worlds. Its linear value dominates every other policy at extreme worlds and hence throughout the fiber. The converse is immediate.
+\end{proof}
+Equations (1) and (2) are different. The value of a particular policy may be ambiguous while the same policy remains optimal in all worlds. The duality is classical linear and minimax optimization; the identification of their measurement operator with arbitrary finite-order learned-target objectives is the point of the formulation.
+
+\paragraph{Passive specialization.}
+For a single unconstrained law on a finite sample space, \(\mathcal P\) is the simplex. If accessible marginals consist of all subsets of at most \(k\) binary atoms, \(\operatorname{range}(M^\top)\) is precisely the space \(\mathcal V_k\) of real multilinear polynomials of degree at most \(k\) on the cube (expand indicators in Walsh characters). Constants belong to this space, so (1) at \(\epsilon=0\) reduces to
+\[
+ \Delta_0(r;M)=2\inf_{f\in\mathcal V_k}\norm{r-f}_\infty.       \tag{3}
+\]
+Every bounded task functional has an exact worst-case order-dependent identification radius. This is a standard finite approximation duality, here used to quantify a predictive observation protocol. For example parity is distance one from every lower-degree polynomial: uniform orthogonality yields \(\E[\chi(r-f)]=1\) if \(r=\chi\). The best error is one (use \(f=0\)). Unlike a threshold representability theorem, this is about an expectation or control problem from incomplete statistical information.
+
+\section{A fully observed controlled world with exact Fourier order}
+The general result becomes explicit on a simple family of rapidly mixing Markov worlds. Fix \(n\ge1\). At time \(t\), the observed state is \(S_t=(X_t,Y_t)\) with \(X_t\in\{-1,1\}^n\) and \(Y_t\in\{-1,1\}\). \(X_t\) is fresh, independent uniform at every step. Choose action \(a_t\in\{-1,1\}\). For any response \(g:\{-1,1\}^n\to[-1,1]\), generate
+\[
+ \PP_g(Y_{t+1}=y\mid X_t=x,a_t=a)=\tfrac12(1+yag(x)).
+ \tag{4}
+\]
+The output \(Y_{t+1}\) and new \(X_{t+1}\) use independent innovations. The entire state is observed; no hidden confounder or hidden mode is used. Each payoff is \(r_t=\one_{\{Y_{t+1}=1\}}\), a fixed function of the next observation. The learner is granted every prescribed open-loop intervention and all allowed marginals, and the deployed controller observes all \(X_t\).
+
+For deterministic open-loop action words, the disjoint dependency groups \((X_t,Y_{t+1})\) are independent. Beginning at the uniform state (or using a doubly-infinite independent-action construction) avoids a boundary ambiguity in \(Y_0\). Under uniform independent actions, \(S_t\) has the uniform stationary law; for zero-mean \(g\) it has that law under every fixed action. Given any fixed action, after two transitions the state distribution becomes independent of the initial state (for \(g\) of zero mean it is exactly the uniform law). This holds for arbitrary time-dependent open-loop actions as well with the corresponding final marginal. In particular there is no long uncontrolled mixing-time obstruction in this example.
+
+Let \(\chi_I(x)=\prod_{i\in I}x_i\), and \(\widehat g_I=\E[g(X)\chi_I(X)]\). \(\mathcal V_r=\operatorname{span}\{\chi_I:|I|\le r\}\), \(P_r\) its orthogonal projection with uniform measure. Count \(Y_{t+1}\) as one atom and each \(X_{t,i}\) as one; order is the number of coordinates in a dependency group accessible together. Other independent groups can be arbitrarily numerous.
+\begin{theorem}[Exact controlled Fourier identification]\label{fourier}
+For the family (4), observing all order-\(k\) interventional tables for all times and lags identifies exactly \(P_{k-1}g\) for \(1\le k\le n+1\). More precisely \(g,g'\) have identical such marginal tables if and only if \(\widehat g_I=\widehat g'_I\) for all \(|I|\le k-1\). The equivalence remains true for protocols with arbitrary unions across different dependency groups, provided each group reveals at most \(k\) atoms and actions are fixed or depend only on lawful revealed information. When all order-\(k\) tables are not available, equality of these coefficients is still sufficient; the necessary direction requires accessibility of each corresponding subset and outcome. In particular order \(n+1\) suffices to identify every response, and no order below \(n+1\) does so over the class.
+\end{theorem}
+\begin{proof}
+A marginal that does not contain \(Y_{t+1}\) is uniform and independent of \(g\). If it sees \(Y_{t+1}=y\) and \(X_{t,I}=x_I\), integrating the omitted independent coordinates gives
+\[
+ p(x_I,y\mid a)=2^{-|I|-1}
+ \left[1+ya\sum_{J\subseteq I}\widehat g_J\chi_J(x_I)\right].
+ \tag{5}
+\]
+Consequently the tables with \(|I|\le k-1\) are exactly the stated coefficients (retrieve any by \(\E[aY\chi_J(X)]\)). Across open-loop times the dependency groups factor, so arbitrary lagged marginals introduce no new conditions. For adaptive queries/actions based only on previously recorded atoms, condition on the random seed. On each transcript branch the chosen actions and queried sets are fixed; the event fixes exactly the displayed atoms. Summing over the missing variables groupwise produces (5) for every group, even if actions depended on other recorded groups. No hidden coordinate determined the action, so this marginalization is legitimate. Equality of branch probabilities proves the assertion. A proper subset cannot access e.g. the top parity coefficient.
+\end{proof}
+
+\subsection{The complete value and control boundary for this family}
+A randomized action policy using \(X\) is represented by \(q:\{-1,1\}^n\to[-1,1]\), the mean action. Its value \(V_g(q)=\frac12+\frac12\E[q(X)g(X)]\), and \(V_g^\ast=\frac12+\frac12\E|g(X)|\). Other independent past groups cannot improve on an oracle with known \(g\) in (4). The problem below is zero-shot control in an unknown but fixed world using the training information, not runtime exploration with outcome feedback.
+
+\begin{theorem}[Policy-value approximation law]\label{approx}
+For the order-\(r+1\) information in (4), \(0\le r\le n\), the largest possible value difference of a fixed \(q\) across worlds agreeing on all known coefficients is
+\[
+ \boxed{\quad
+ \max_{\substack{|g|,|g'|\le1\\P_rg=P_rg'}} |V_g(q)-V_{g'}(q)|
+      = \min_{p\in\mathcal V_r}\E|q(X)-p(X)|.\quad}         \tag{6}
+\]
+If the respective identified coefficients are only known to differ by at most \(\epsilon\) individually, the right side is exactly
+\[
+ \inf_{p\in\mathcal V_r}\left[\E|q-p|+
+                   \tfrac{\epsilon}{2}\sum_{|I|\le r}|\widehat p_I|\right].
+ \tag{7}
+\]
+The minimax absolute error for estimating a policy value from exact coefficients is half (6). In particular \(\deg(q)\le r\) is necessary and sufficient for exact uniform identification. Approximation here is in uniform \(L^1\), because the design distribution of \(X\) is fixed; this is different from the general passive law (3) with arbitrary design.
+\end{theorem}
+\begin{proof}
+Set \(h=(g-g')/2\); then \(|h|\le1\) and the value difference is \(\E[qh]\). Every such \(h\) is realized by \(g=h,g'=-h\). Exact equality of lower moments gives \(h\perp\mathcal V_r\). For any \(p\in\mathcal V_r\), \(\E[qh]=\E[(q-p)h]\le\E|q-p|\). Equality after maximizing \(h\) follows from LP duality for norm distance to a linear subspace (or finite Hahn--Banach duality). For approximate coefficients impose \(|\E[h\chi_I]|\le\epsilon/2\) and dualize the two inequalities for each moment, letting their multiplier difference be the coefficient of \(p\). The supremum over \(|h|\le1\) is \(\E|q-p|\), and minimum multiplier penalty is \(\epsilon\sum|\widehat p_I|/2\). Compact feasible primal yields strong duality. The absolute-value estimator conclusion follows from the same midpoint argument as Theorem \ref{id}.
+\end{proof}
+
+\begin{theorem}[Exact policy regret and decision order]\label{sign}
+Given measured coefficients \(\alpha\), define the response polytope
+\(\mathcal G_\alpha=\{g:|g|\le1,\ P_rg=\alpha\}\). The minimax policy regret in (4) is
+\[
+ \boxed{\quad
+ \mathcal R_r(\alpha)=\tfrac12
+ \max_{\nu\in\Delta(\operatorname{ext}\mathcal G_\alpha)}
+ \left(\E_\nu \E_X|g(X)|-\E_X|\E_\nu g(X)|\right). \quad}       \tag{8}
+\]
+Zero regret is possible exactly when, at each \(x\), all responses in the fiber have a common weak sign:
+\[
+ \text{not}\big(\min_{g\in\mathcal G_\alpha}g(x)<0<
+                      \max_{g\in\mathcal G_\alpha}g(x)\big).
+ \tag{9}
+\]
+For a model class in which every \(g\in\mathcal V_r\), order \(r+1\) suffices for exact control. More generally the policy \(\sgn(P_rg)\) has regret at most \(\E|g-P_rg|\) (zero can be assigned either action).
+\end{theorem}
+\begin{proof}
+Write regret \(\frac12(\E|g|-\E qg)\); it is convex in \(g\) and affine in \(q\). Maximization over the fiber can be restricted to its extreme points. Finite minimax gives a distribution over those points; minimizing with respect to the box \([-1,1]^{2^n}\) permits pointwise choice \(q(x)=\sgn(\E_\nu g(x))\), attaining (8). Each point has positive probability; an action with zero regret in all worlds must maximize \(q(x)g(x)\) for every possible response. That happens if and only if no point admits two strictly opposite signs. This proves (9). Finally if \(g\) and its low-order approximation have opposite signs (including ties), \(|g|\le|g-P_rg|\); elsewhere the chosen policy is optimal. The bound follows from the regret formula.
+\end{proof}
+Equation (8) is an exact Jensen-gap criterion, not merely a requirement to identify the entire world. It distinguishes functions with high-order uncertainty that changes optimal actions from high-order uncertainty that affects only value. For example \(g=0.8+0.1\chi_I\) and \(g'=0.8-0.1\chi_I\) agree on the low-order part for \(|I|>r\) and have different dynamics, but the action \(+1\) is optimal for both. In the complete fiber at a specified large mean, computing (9) is necessary to decide whether \emph{all} compatible responses have this property. Thus geometry of the fiber, not just its nontrivial dimension, determines control regret.
+
+\section{An exact order barrier, with a stationary temporal version}
+\begin{theorem}[A sharp parity control separation]\label{parity}
+Fix \(n\ge1\), \(0<\rho\le1\) and the two worlds (4) with
+\(g_\theta(x)=\theta\rho\chi_{[n]}(x)\), \(\theta\in\{-1,1\}\).
+For every \(k\le n\), their entire order-\(k\) observation experiments are equal, for arbitrary open-loop actions and all horizons; their population JEPA losses covered by Theorem \ref{equiv} are identical for every parameter, including any degree of model capacity and any batch size of independent allowed trials. Any learner using only those experiments, even at infinite data, has worst-case zero-shot policy regret at least \(\rho/2\); this is attained by choosing a fair random action. Oracle value is \((1+\rho)/2\); worst-case value of any learner is at most \(1/2\). At order \(n+1\) the worlds are distinguished by a single signed moment of magnitude \(\rho\). If \(\rho=1\), one completely exposed dependency identifies the world.
+\end{theorem}
+\begin{proof}
+Apply Theorem \ref{fourier}. All proper group marginals are fair independent atoms, regardless of \(\theta,a\). Thus every permitted training transcript has identical law. For any learned randomized policy let \(z=\E[q(X)\chi_{[n]}(X)]\) after also averaging learner randomness. Its values in the two worlds are \(\frac12(1+\rho z)\) and \(\frac12(1-\rho z)\); their average is \(1/2\). The oracle chooses \(a=\theta\chi_{[n]}(X)\), giving \((1+\rho)/2\). The fair policy attains the lower bound. If previous observed states from independent pre-deployment trials are permitted as extra conditioning, their allowed transcript remains identical; the same calculation conditional on that transcript applies. Runtime feedback containing complete \((X,a,Y)\) may reveal the world and is not included in this zero-shot statement. Complete groups reveal \(aY\chi_{[n]}(X)\), a sign with mean \(\theta\rho\), proving the upper assertion.
+\end{proof}
+In the family (4) with fixed action \(a\), the centered state transition operator for these parity responses is rank one: \(T f= a g_\theta(X)\E[Yf(X,Y)]\), as the stationary law is uniform. It is nilpotent of order two (if \(f=g_\theta(X)\), the coefficient is zero). The centered spectra are identical zeros and the only nonzero singular value is \(\rho\). Long open-loop horizon pair predictions cannot rescue the missing dependency; the full raw one-step joint law \emph{can} distinguish the two worlds, as it should for fully observed Markov transitions.
+
+\paragraph{Temporal order, including full-frame teachers.}
+Spatial masking is not necessary for an order obstruction. Here is a separate temporal world using an entirely observed finite alphabet per time, a hidden parity accumulator, and an observable phase clock. It applies even when a target encoder sees every coordinate of each sampled time step. Each block contains \(n\) data phases followed by one outcome phase, with an independent geometrically distributed number of idle phases between blocks. At data phase \(i\), emit a fresh independent fair bit \(X_i\) and its phase \(i\). At the final data phase choose \(a\in\{-1,1\}\), then emit \(Y\) from (4) with \(g_\theta\); all other actions are ignored. In idle phases emit a fixed idle marker. The phase evolves independently: from idle it stays idle with probability \(1/2\) or advances to phase 1, each data phase advances, and outcome returns to idle. The hidden finite-state generator includes the current parity accumulator, reset between blocks. Under fixed or independently randomized stationary actions it has a stationary law; its reachable finite state chain is irreducible and aperiodic (idle self-loop, fresh bits and resets). Thus it is geometrically mixing with constants that may depend on \(n,\rho\) and the stationary action policy. With external fixed nonstationary interventions its clock and fresh context law remain stationary; outcome law is causal.
+
+Conditional on the entire phase path, different blocks use independent fair contexts and independent response noise. Any set of at most \(n\) time atoms per block includes at most \(n\) of its \(n+1\) data/outcome bits. Proper parity marginals are identical. Integrate the common phase law: all bounded-order time observations agree under every open-loop intervention, including arbitrary lags and selecting whole frames. At the final data phase following a fully observed block context, the optimal policies in the two worlds are opposite. For evaluation at this decision time (e.g.\ use the first complete block after initialization), the same minimax regret as Theorem \ref{parity} applies if training never exposed complete blocks and deployment has no complete feedback before the evaluated decision. Full observation of one block is sufficient in the noiseless case. The finite-state process is a POMDP, not a fully observed one-step Markov chain over the visible alphabet. In the spatial construction the controlled state really is fully observed Markov; these are two separate statements.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.94\linewidth]{order_boundary.pdf}
+\caption{A. For a response of parity degree \(n\), all observation groups of order at most \(n\) have exactly equal laws, and regret remains \(\rho/2\) even at infinite data. A completely exposed group changes the experiment. B. With independent retention \(q\) of each context bit and outcome always observed, the noiseless optimal sample requirement for error at most 5\% scales like \(q^{-n}\); at fixed-size masks with fewer than \(n\) context bits it is infinite. Analytic illustrative curves, not a model-training experiment.}
+\label{fig:order}
+\end{figure}
+
+\begin{corollary}[Order is not memory width]
+The temporal parity world has a one-bit compositional context statistic that suffices at the critical order. Set \(s_0=1\) at the visible start of each block, update \(s_i=s_{i-1}X_i\), and at the final decision choose \(a=\hat\theta s_n\). The oracle uses \(\hat\theta=\theta\). During a complete training block the scalar \(aYs_n\) is the noisy sign of \(\theta\); majority voting over independent complete blocks has the optimal testing error from Theorem \ref{samples} with \(p=1\). With \(\rho=1\) a single complete block suffices. The prefix computation stores one bit (plus the externally supplied clock); accumulating \(N\) noisy training signs uses \(O(\log N)\) bits of additional counter memory. Although each local update has two inputs, its final state depends on all \(n\) original observation atoms, and training on the final state and outcome has order \(n+1\). This is an explicit compositional escape from bounded raw-observation order, not a violation of the theorem.
+\end{corollary}
+\begin{proof}
+Induct on \(i\) to obtain \(s_i=\prod_{j=1}^i X_j\). The asserted outcome sign and policy follow from (4). A counter of the sign sum (and sample count or known schedule) suffices for majority vote. No linear separability of the original full input is needed. The dependency union, not the instantaneous state dimension or fan-in of a step, determines the order.
+\end{proof}
+
+\section{Sample complexity: exact exposure, erasure and noise}
+An objective may have order at least \(n+1\) in principle while complete exposures are rare. Consider independent fresh groups in the parity worlds, fixed or independently randomized actions, and a mask independent of each group's data and world. Let \(p\) denote the probability the mask reveals all \(n\) causal context bits and the outcome. The action is known. Proper subset transcripts are independent of \(\theta\) (even conditional on which mask occurred). Complete groups give the sign \(U=aY\chi_{[n]}(X)\); conditionally on completeness, \(\PP_\theta(U=u)=(1+\theta\rho u)/2\), and all other data conditional on \(U\) carry no \(\theta\)-dependence. Thus the exact statistical experiment is an erasure channel followed by a binary symmetric noisy sign, with the three-symbol observation \(Z\in\{0,+1,-1\}\), zero meaning erased:
+\[
+ \PP_\theta(Z=0)=1-p,\qquad
+ \PP_\theta(Z=\pm1)=p(1\pm\theta\rho)/2.                  \tag{10}
+\]
+If \(p=0\), even infinite observations cannot identify the world. The following finite-data result concerns the full allowed transcript, not merely the value of one expected loss.
+
+\begin{theorem}[Sharp masked-sample minimax regret]\label{samples}
+With \(N\) independent groups as above, let \(J\sim\operatorname{Bin}(N,p)\). Conditional on \(J=j\) under \(\theta=+1\), let \(B_j\sim\operatorname{Bin}(j,(1+\rho)/2)\). The minimax zero-shot regret over learners is exactly \(\rho e_N\), where
+\[
+ e_N=\E_J\left[\PP(B_J<J/2\mid J)+\tfrac12\PP(B_J=J/2\mid J)\right].    \tag{11}
+\]
+In the noiseless case \(e_N=(1-p)^N/2\). For \(0<\rho<1\), set \(c_p=1-p+p\sqrt{1-\rho^2}\). Then
+\[
+ \frac14 c_p^{2N}\ \le\ e_N\ \le\ \frac12 c_p^N.              \tag{12}
+\]
+For \(0<p\le1\) and fixed \(0<\rho\le1/2\), accuracy with testing error \(\delta\) requires and is achievable with order \((p\rho^2)^{-1}\log(1/\delta)\) samples as \(\delta\downarrow0\), with universal constant factors. If \(\rho=1\) and \(0<p<1\), the exact requirement is
+\[
+ N\ \ge\ \frac{\log(1/(2\delta))}{-\log(1-p)}
+\]
+rounded up, for \(0<\delta<1/2\). If \(p=1,\rho=1\), one group suffices.
+\end{theorem}
+\begin{proof}
+The symmetry \(\theta\leftrightarrow-\theta\), \(Z\leftrightarrow-Z\) makes the uniform-prior Bayes error equal to minimax error (randomized tie). The likelihood-ratio rule is majority vote of nonzero signs because their log-likelihood increments are equal magnitude with opposite signs. This proves (11). The policy value identity in Theorem \ref{parity} converts every policy mean \(z=\E[q(X)\chi(X)]\in[-1,1]\) into a randomized sign estimate of mean \(z\), with regret \(\rho\) times error probability; conversely choose action \(\hat\theta\chi(X)\). Thus statistical minimax and decision minimax agree exactly, even for stochastic policies not of that form. In the noiseless case any nonzero sign is exact. For (12) the one-trial Hellinger affinity is \(c_p=\sum_z\sqrt{P_+(z)P_-(z)}\); tensorization gives \(c_p^N\). Bayes error is \((1-\TV)/2\); \(\sum\min(p_i,q_i)\le\sum\sqrt{p_iq_i}\) and Cauchy--Schwarz give \(\TV\le\sqrt{1-c_p^{2N}}\). Hence (12) by \(1-\sqrt{1-u}\ge u/2\). For \(\rho\le1/2\), \(1-c_p=p(1-\sqrt{1-\rho^2})\) is between \(p\rho^2/2\) and \(p\rho^2\), so \(-\log c_p\) is comparable to \(p\rho^2\), yielding the stated order for small \(\delta\). The edge cases are obtained directly from (11).
+\end{proof}
+
+For example, independent context retention probability \(q\in(0,1)\) with outcome always available gives \(p=q^n\). With noiseless response and \(q=1/2\), 5\% testing error requires approximately \(2.303\,2^n\) independent groups. A fixed mask of fewer than \(n\) causal context atoms with only the outcome cannot ever complete the group, regardless of depth, width, or number of those independent samples. If the outcome is also independently retained at probability \(q_y\), use \(p=q_y q^n\). These are explicit protocol conditions: a full-input teacher that supplies all relevant coordinates makes \(p\) larger, so the naive mask-ratio substitution is not justified for arbitrary deployed JEPA.
+
+\begin{theorem}[Adaptive exposure-count identity]\label{adaptive}
+Allow adaptive revealing of atoms within fresh dependency groups, possibly interleaved, with random query and control rules shared across worlds and based only on previously recorded data. Actions are causal and no unrecorded bits are used to choose them. Write \(K_{\rm exp}\) for the number of distinct groups completed by a finite training transcript. For \(0<\rho<1\), its laws satisfy
+\[
+ \KL(P_{+,{\rm tr}}\|P_{-,{\rm tr}})
+ =\rho\log\frac{1+\rho}{1-\rho}\ \E_+[K_{\rm exp}].          \tag{13}
+\]
+A group is counted once even if reobserved. Consequently if every transcript reveals at most \(n\) atoms per group (no complete exposure), all adaptive learners remain exactly indistinguishable. For testing error at most \(\delta<1/4\) in both worlds,
+\[
+ \E_+[K_{\rm exp}]\ \ge\
+ \frac{\log(1/(4\delta))}{\rho\log((1+\rho)/(1-\rho))}.       \tag{14}
+\]
+The same bound with minus expectation follows by symmetry of KL per complete exposure, even if the adaptive rules are not symmetric.
+\end{theorem}
+\begin{proof}
+Separate the transcript into queries, their replies, and action entries. Randomized query/action choices have the same conditional kernel given recorded history, hence contribute no conditional KL. An unrevealed proper-subset atom in a parity group, conditional on the existing proper subset including the chosen action if relevant, is uniform until the reveal would complete the group. This follows from the proper-marginal identity (5), even when the action is a known function of the recorded history. If the next reveal completes a group, all other group values are fixed in the history. The last binary atom is a bijection of the sign \(U=aY\chi(X)\), whose probabilities differ by \(\rho\); its conditional KL is \(D(\operatorname{Bern}((1+\rho)/2)\|\operatorname{Bern}((1-\rho)/2))=\rho\log((1+\rho)/(1-\rho))\). Other already completed groups and future selection of query indices do not affect that conditional law: the independent group factors remain as in (5) on each fixed transcript branch, including action choices based only on recorded atoms. Repeated reads of the same value contribute zero. Sum the conditional KLs by the chain rule, yielding (13). If no group is completed, the laws coincide by Theorem \ref{fourier}. For an estimator with error \(\le\delta\) in each world, data processing to the estimator's output and the Bretagnolle--Huber testing bound give \(2\delta\ge\frac12 e^{-\KL}\), proving (14). Finite transcript length suffices; stopped experiments with finite expected counts can be treated by truncation, not asserted here. For simultaneous multi-atom reveals, order them within the transcript at no change in available information, respecting the action's causal placement.
+\end{proof}
+
+The action restriction is essential. If a collector may first inspect an entire \(X_t\) off-record and take \(a_t=\chi_{[n]}(X_t)\), then the outcome alone is a sign with mean \(\theta\rho\). This is an explicit active intervention that supplies the high-order operation, not a contradiction to (13). The same holds for any upstream teacher or preprocessor that evaluates the parity using full input. Reusing the same trial with independent masks and aggregating the union may also eliminate the exponential masking penalty; the independent-fresh-group condition in (10)--(12) must not be dropped. Under a fixed repeated-mask schedule, compute \(p\) for the union, not one mask.
+
+
+\section{An exact objective-signal and mask-design theorem}
+The order criterion goes beyond a fixed cutoff. Let a random mask independently choose a subset \(S\subseteq[n]\) of \(X\), while training also observes the action and outcome \(Y\). Its distribution is known and independent of the world. Put
+\[
+ c_I=\PP(I\subseteq S),\qquad \mathcal D=\{I:c_I>0\}.
+\]
+\(\mathcal D\) is downward closed. If the outcome is also omitted from some transcripts, the information coverage is joint exposure of \(I\) and \(Y\); a prediction risk conditional on outcome exposure would additionally normalize by its probability. We state the target-always-exposed case in full.
+
+\begin{theorem}[Fourier coverage is the exact signal]\label{coverage}
+For the family (4), let \(Q_g\) be the one-group transcript law \((S,X_S,a,Y)\) and \(Q_0\) the zero-response world with the same mask/action distribution. Train an anchored squared prediction target \(Y\) with any measurable predictor of \((S,X_S,a)\). Then:
+\begin{enumerate}
+\item All transcript laws agree precisely when the coefficients on \(\mathcal D\) agree. The entire \emph{optimized-over-predictor} scalar risk for an unrestricted context is
+\[
+ J_g^\ast=1-\sum_{I\subseteq[n]}c_I\widehat g_I^2 .
+ \tag{17}
+\]
+Different signs of coefficients can affect identification but leave this minimum unchanged. For policy-value ambiguity and control regret, Theorems \ref{approx} and \ref{sign} hold with the monomial space spanned by \(\{\chi_I:I\in\mathcal D\}\), and projection onto it.
+\item The prediction gain coincides exactly with the chi-squared divergence of the incomplete-data statistical experiment:
+\[
+ \chi^2(Q_g\|Q_0)=\sum_I c_I\widehat g_I^2=1-J_g^\ast .
+ \tag{18}
+\]
+For \(N\) independent transcripts this divergence is \((1+\sum_I c_I\widehat g_I^2)^N-1\). For any two responses with \(|g|,|g'|\le\rho_0<1\), one has
+\[
+ \frac12\sum_I c_I(\widehat g_I-\widehat g'_I)^2
+ \le \KL(Q_g\|Q_{g'})
+ \le \frac{1}{1-\rho_0^2}\sum_I c_I(\widehat g_I-\widehat g'_I)^2 .
+ \tag{19}
+\]
+\end{enumerate}
+Equations (17)--(19) are for an anchored scalar target with complete allowed context; they do not assert that a learned target of arbitrary dimension obeys this exact optimized-risk formula. The observation equivalence of part 1 holds for every loss on the transcript.
+\end{theorem}
+\begin{proof}
+Conditional on mask \(S\), write \(g_S=\E[g(X)\mid X_S]=\sum_{I\subseteq S}\widehat g_I\chi_I\). Formula (5) determines the transcript. Equality of available coefficients is necessary via the moment \(aY\chi_I\) on masks containing \(I\) and sufficient by that formula. Conditional-mean square-loss prediction gives \(J_g^\ast=1-\E_{S,X_S}g_S^2\); Walsh orthogonality and averaging over masks gives (17). The dual and minimax arguments for (6)--(9) require only a span of known moments and work without change for \(\mathcal D\).
+
+Given \(S,X_S,a\), the likelihood ratio against \(Q_0\) is \(1+Ya g_S(X_S)\); its conditional squared deviation is \(g_S^2\), proving (18). Product likelihood ratios give the stated tensorization. For (19), the conditional distributions are Bernoulli with means \(u=(1+a g_S)/2,w=(1+a g_S')/2\). Pinsker yields \(\KL(\operatorname{Bern}(u)\|\operatorname{Bern}(w))\ge2(u-w)^2\); the upper bound by chi-squared divergence is \((u-w)^2/[w(1-w)]\le(g_S-g_S')^2/(1-\rho_0^2)\). Average and use orthogonality again. The action may be chosen as a function of the recorded mask and context without affecting these identities, since the sign action is known and its policy kernel is the same in both worlds.
+\end{proof}
+
+Equation (18) connects a real training signal to statistical exposure, not merely to a representational capacity statement: no signal about a Fourier mode \(I\) exists when \(c_I=0\). For a pure parity mode with coefficient \(\rho\), the prediction gain is \(c_I\rho^2\) and the testing experiment has precisely that coverage probability. A latent target that discards the outcome can additionally lose signal even when coverage is positive.
+
+\begin{theorem}[Maximin mask coverage at a fixed observation budget]\label{masks}
+Fix degree \(1\le r\le n\), and a target outcome always observed. The best worst-case coverage of an arbitrary degree-\(r\) interaction is
+\[
+ \begin{split}
+ \max_{\mathcal L(S):\,|S|\le m\ {\rm a.s.}}\ \min_{|I|=r} c_I
+   &= \frac{\binom mr}{\binom nr},\qquad 0\le m\le n,\\
+ \max_{\mathcal L(S):\,\E|S|\le m}\ \min_{|I|=r} c_I
+   &=\frac mn,\qquad 0\le m\le n.
+ \end{split}\tag{20}
+\]
+The first is attained by uniform fixed-size masks (integer \(m\)), using zero if \(m<r\); the second by full context with probability \(m/n\) and empty context otherwise. At exactly the same expected observation budget, independent context retention \(q=m/n\) has worst coverage \(q^r\). Thus in the high-order worst case, variable-cardinality masking can replace an exponential observation penalty by a linear one; it changes the experiment and not the model width.
+
+For a response \(g(x)=\theta\rho\chi_I(x)\) with unknown \(r\)-subset \(I\) and sign, \(0<\rho\le1\), any fixed mask design with worst coverage \(c_{\min}>0\) permits simultaneous identification and control with probability at least \(1-\delta\) from
+\[
+ N=O\left(\frac{\log(2\binom nr/\delta)}{c_{\min}\rho^2}\right)
+ \tag{21}
+\]
+fresh groups, for a universal implicit constant. Every learning rule has a lower bound at least the two-sign testing bound (11) at a least-covered \(I\), even if told \(I\) in advance. If \(c_{\min}=0\), some such signed parity cannot be uniformly identified even at infinite data. For unknown support we do not claim that the logarithmic support-size factor in (21) is optimal for every design.
+\end{theorem}
+\begin{proof}
+Double count:
+\(\sum_{|I|=r} c_I=\E\binom{|S|}{r}\).
+Under a hard cap this is at most \(\binom mr\); the minimum is bounded by the mean, and symmetry of the uniform \(m\)-set yields equality. Under a mean budget, for every \(0\le s\le n\),
+\(\binom sr/\binom nr\le s/n\) (a random \(r\)-subset of \([n]\) can be contained in an \(s\)-set only if its first uniformly sampled element belongs to that set). Hence average coverage at most \(m/n\), with full/empty sampling giving equality. Independent masks directly give \(q^r\).
+
+For (21), for each candidate \(J\) of size \(r\) use the empirical mean of \(aY\chi_J(X)\) among groups whose mask includes \(J\) (these products are legal observations). The population expectation is exactly \(\widehat g_J\), equal to \(\theta\rho\) for \(J=I\) and zero otherwise. For any \(J\), the count of such groups is binomial with mean \(Nc_J\) and is at least \(Nc_{\min}/2\) with high probability by a Chernoff bound. Conditional on the masks, the signs on these groups are independent with the stated means. Hoeffding's inequality bounds the estimation error by \(\rho/3\) simultaneously for all \(J\) after a union bound, using (21). Select the coefficient of largest magnitude and its sign; deploy the associated parity policy. The lower bound restricts the world class to \(\pm\rho\chi_I\) on a least-covered set; nuisance bits, even when revealed, are independent of this sign given the available relevant bits. The transcript experiment is exactly (10) with \(p=c_I\). Theorem \ref{samples} finishes the argument.
+\end{proof}
+This gives an exact architecture-independent optimization of worst-case high-order exposure, not a practical prescription universally to use full/empty masks. In natural data, other costs include target contextualization, encoder optimization, entropy regularization, and computational efficiency; a mean raw-observation budget is only one possible constraint. For masked diffusion there is also a different requirement on which target token is unknown \cite{huang}. The stated theorem is for the causal response experiment and its explicit budget.
+
+\section{A matching positive predictive theorem at sufficient order}
+The preceding lower bounds concern the information available to training. They do not automatically imply a high-order learned-target loss selects task-relevant information. We state a sufficient result with a necessary semantic anchor, rather than assert success for arbitrary learned target encoders.
+
+Consider (4) with uniform independent training actions and a full current-context \(X\). Let \(Z=f(X)\), any measurable representation in any dimension, and use the binary outcome \(Y\) itself as predictive target, or a scalar encoder \(e(Y)\) with exact centering and variance one under the uniform marginal of \(Y\). The latter must be \(Y\) or \(-Y\), since the support has two equiprobable values. The physical sign of the desired outcome is calibrated by a known target convention (or a one-bit orientation calibration); no arbitrary uncalibrated goal decoder is assumed. The mean-zero target is noncollapsed. Let a predictor be arbitrary measurable, observing \(Z,a\). Its optimized squared loss is \(J(f)\) and the best deployed control value using \(Z\) is \(V^\ast(f)\).
+\begin{theorem}[Anchored JEPA: exact calibration and parity saturation]\label{positive}
+For every bounded response \(g\) in (4), write \(\bar g(Z)=\E[g(X)\mid Z]\). Then
+\[
+ J(f)=1-\E\bar g^2,\qquad
+ J^\ast=1-\E g^2,\qquad
+ V^\ast(f)=\tfrac12+\tfrac12\E|\bar g|.
+\]
+The infimum is taken over unrestricted encoders (or a class admitting \(f=g\)). Every global minimizing encoder retains \(g(X)\) and is decision sufficient for the indicated payoff; more generally
+\[
+ 0\le V^\ast-V^\ast(f)\le\tfrac12\sqrt{J(f)-J^\ast}.             \tag{15}
+\]
+For \(g=\theta\rho\chi(X)\), let \(u=(1-J(f))/\rho^2\). Then
+\[
+ \tfrac12+\tfrac{\rho}{2}u\ \le\ V^\ast(f)\
+                \le\ \tfrac12+\tfrac{\rho}{2}\sqrt u.           \tag{16}
+\]
+If the context encoder only has a proper subset of the \(n\) parity bits (or a mask independent of their values which never exposes the full context), every such anchored optimal predictor has \(J=1\) and best context-restricted value \(1/2\). At full context order \(n+1\), a scalar encoding of the parity and a one-action-conditioned predictor attain \(J^\ast=1-\rho^2\) and oracle control. The risk inequality in (15) is sharp over bounded responses, and the two bounds in (16) can be attained by finite stochastic representations (or by deterministic encoders with an independent observed random seed).
+\end{theorem}
+\begin{proof}
+Conditional expectation is the optimal square-loss predictor. With independent uniform training action and sign convention, \(\E[Y\mid Z,a]=a\bar g(Z)\); sign reversal of a white binary target changes no squared losses. The orthogonal projection identity gives \(J(f)-J^\ast=\E[(g-\bar g)^2]\), so equality characterizes retention of \(g\). The best action for a representation is \(\sgn(\bar g)\), giving the formula for value. The gap is \(\frac12(\E|g|-\E|\bar g|)\ge0\) by Jensen and at most \(\frac12\E|g-\bar g|\), proving (15). For sharpness take \(g=\pm\rho\) equiprobable and a constant code. The excess is \(\rho^2\) and regret \(\rho/2\). For parity let \(r(Z)=|\E[\chi\mid Z]|\in[0,1]\); \(\E r^2=u\) and \(u\le \E r\le\sqrt u\). Erasure of the sign with probability \(1-u\) gives lower equality and passing the sign through a binary symmetric channel with correlation \(\sqrt u\) gives upper equality. These are stochastic examples; for a deterministic finite cube with no seed, not every real \(u\) is attainable. If the code only reads a proper subset (including its mask), conditional independence of parity gives \(\bar g=0\). The full context parity code is exactly white on its binary output, and a predictor multiplying its value by \(a\theta\rho\) suffices. This is not a promise that an arbitrary latent-only target selecting a different feature will be decision sufficient.
+\end{proof}
+
+\section{Implications for design, comparison and open problems}
+Minsky and Papert's finite-order question concerns which global predicates can be realized from local predicates under a specified computational rule. Here the analogous order is statistical: which dependencies have been jointly observed by the objective or by the experiment. The criterion is not the number of parameters. It is (i) what information is present in the accessible marginal experiment, (ii) what decision ambiguity remains under the causal constraints, and (iii) whether the learned target actually preserves the pertinent feature. Theorems \ref{id}--\ref{control} provide a finite necessary-and-sufficient criterion for the first two, Theorems \ref{fourier}--\ref{sign} give exact Fourier specialization for every response in (4), and Theorem \ref{positive} gives one sharp positive architectural repair.
+
+\paragraph{What can and cannot fix the obstruction.}
+Increasing depth, width, predictor nonlinearity, optimizer time or the number of independent masked examples cannot overcome strict observational order deficiency. Adding more open-loop prediction horizons does not help the parity worlds under the same exposure restriction. Theorem \ref{masks} separates hard-cap and mean-budget mask design, and Theorem \ref{coverage} characterizes each covered Fourier mode. Larger joint raw context/target access changes the order and can solve the identification obstruction. A structured teacher, suitably chosen actions, or joint query reuse can deliberately expose a high-order dependency. If the mask protocol sometimes exposes it but with probability \(p\), the sample barrier is controlled by \(p\), not by nominal model capacity. This identifies changes to data/view formation and interventional protocol that are logically different from making encoders more powerful.
+
+For a real fully observed Markov process, the complete raw adjacent-state laws for all actions determine its transition kernel on supported states (provided initial/marginal support and interventions are adequate). Thus a full-state pair is not intrinsically deficient merely because it consists of two times. Conversely, partial observation or masking of raw coordinates can make adjacent pairs insufficient. In the temporal counterexample an arbitrarily expressive teacher can escape only if its raw accessible window/union reaches the critical block order or obtains another side channel. The resulting world model still must learn the right target. We do not apply the masked transcript bound to a method that sees full trajectories, caches across masks, or learns from dense rewards using that full information. Nor do we equate actual neural training under a stochastic optimizer with a population order oracle.
+
+\paragraph{Relationship to prior art.}
+Minsky and Papert \cite{mp} and Kearns's statistical queries \cite{kearns} give classical restrictions on computation and learning; parity as a high-order dependency is classical. Polynomial approximation duality and bounded independence \cite{bazzi,dgjsv} supply our passive/response-space tools. The robust causal-polytope identity is a linear-programming formulation, not a novel duality theorem; the proposed advance is its use as an exact diagnosis of predictive learning and control from observation-order laws. Huang and Mirzasoleiman \cite{huang} analyze information-bearing masking configurations for parity in masked diffusion, their masked-token reconstruction risk, a marginal-loss support-identification bound, and optimal masking rates within a family of uniform random-rate distributions; we extend the question to causal policy ambiguity, entire population objective indistinguishability, exact minimax testing under noisy erasures, adaptive exposure accounting, maximin subset coverage under a hard or mean raw-observation budget, and a sufficient anchored prediction objective. In their problem any masked secret token may be the target, whereas our causal outcome is always observed at training; the mask-design objectives and constraints are different. We do not claim priority for the elementary masking probability. Chen \cite{chen,chen2} proves failure of specified training objectives even at optima. Theorems here show an information limitation for \emph{any} order-limited training functional in a controlled family, rather than another choice of optimizer within a fixed loss. This does not subsume his other examples with unrestricted raw access. Predictive state representations and bisimulation \cite{psr,bisim} concern behavioral sufficiency for specified environments, not the information in restricted intervention marginal tables. Reward-free exploration \cite{rewardfree} actively collects data; our exact adaptive exposure identity clarifies one way such intervention can invalidate a lower bound when it uses additional observations. Prior predictive-closure \cite{closure} studies joint feature selection under a different entropy constraint; the current result concerns information available to any such selection procedure with restricted observations.
+
+\paragraph{Limitations and research status.}
+These finite experimental equivalence and control theorems do not assert that every JEPA has bounded raw order, that actual data contains difficult high-order parity, or that its training has the stated sample complexity when it has full examples. They establish sharp worst-case boundaries under explicit protocols; the parity case is a witness to an exact more general functional criterion. Compositional recurrent updates and a sufficient statistic can raise effective order using tiny memory; bounded order is not a bound on local computational fan-in. The binary-response family is constructed, not an empirical fit of robotics. The positive theorem assumes task-anchored binary targets and unrestricted encoders/predictors, not the generic learned-target objective. The companion verifier reports 16,873 finite assertions, including exhaustive finite marginals and testing calculations and small LPs for the dual formulas. A separate exact-integer/rational script supplies 4,188 finite certificates for proper parity marginals and Bayes/majority risk. Neither is a formal proof of the general theorems or independent peer review. This is an AI-assisted research draft. No historical priority or impact classification is asserted.
+
+\begin{thebibliography}{99}
+\bibitem{mp} M. Minsky and S. Papert. Perceptrons: An Introduction to Computational Geometry. MIT Press, 1969. See also their 1971 progress report, \url{https://www.mit.edu/~dxh/marvin/web.media.mit.edu/~minsky/papers/PR1971.html}.
+\bibitem{lecun} Y. LeCun. A Path Towards Autonomous Machine Intelligence. 2022 position paper.
+\bibitem{ijepa} M. Assran et al. Self-Supervised Learning From Images With a Joint-Embedding Predictive Architecture. CVPR 2023. \url{https://arxiv.org/abs/2301.08243}.
+\bibitem{vjepa} M. Assran et al. V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning. \url{https://github.com/facebookresearch/vjepa2}.
+\bibitem{chen} T. Chen. Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation Learning. \url{https://arxiv.org/abs/2612.26987}.
+\bibitem{chen2} T. Chen. What Does a Predictive Objective Select? Learning by Prediction, Paper I. \url{https://github.com/jsmy-CTH/predictive-representations}.
+\bibitem{v} The Price of Decision Information in Joint-Embedding Predictive Architectures. Research draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPARateDistortion}.
+\bibitem{vi} The Information Capacity of Joint-Embedding Predictive Architectures. Research draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPACapacity}.
+\bibitem{vii} Identical Predictive Landscapes, Different Information Capacities. Research draft. \url{https://github.com/ArtificialZeng/JEPA-Foundations/tree/main/studies/JEPAUniversality}.
+\bibitem{odonnell} R. O'Donnell. Analysis of Boolean Functions. Cambridge University Press, 2014.
+\bibitem{kearns} M. Kearns. Efficient Noise-Tolerant Learning from Statistical Queries. JACM 45 (1998), 983--1006. \url{https://doi.org/10.1145/293347.293351}.
+\bibitem{bazzi} A. Razborov. A Simple Proof of Bazzi's Theorem. ACM Transactions on Computation Theory 1 (2009), article 3.
+\bibitem{dgjsv} I. Diakonikolas, P. Gopalan, R. Jaiswal, R. Servedio and E. Viola. Bounded Independence Fools Halfspaces. SIAM J. Comput. 39 (2010), 3441--3462.
+\bibitem{blackwell} D. Blackwell. Equivalent Comparisons of Experiments. Ann. Math. Statist. 24 (1953), 265--272.
+\bibitem{huang} J. Huang and B. Mirzasoleiman. Tuning the Implicit Regularizer of Masked Diffusion Language Models: Enhancing Generalization via Insights from \(k\)-Parity. ICML 2026. \url{https://proceedings.mlr.press/v306/huang26an.html}.
+\bibitem{psr} M. Littman, R. Sutton and S. Singh. Predictive Representations of State. NeurIPS 2001.
+\bibitem{bisim} N. Ferns, P. Panangaden and D. Precup. Metrics for Finite Markov Decision Processes. \url{https://arxiv.org/abs/1207.4114}.
+\bibitem{rewardfree} C. Jin et al. Reward-Free Exploration for Reinforcement Learning. ICML 2020. \url{https://proceedings.mlr.press/v119/jin20d.html}.
+\bibitem{closure} M. Levy, A. Lidayan and Y. Goldberg. Predictive Closure: A Set-Level Characterization of JEPA's Feature Selection. \url{https://arxiv.org/abs/2610.27364}.
+\end{thebibliography}
+\end{document}
