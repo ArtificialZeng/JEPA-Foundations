@@ -1,0 +1,13 @@
+grid=8, computed worst=0.125000, exact supremum=0.133975
+grid=8, computed worst=0.750000, exact supremum=0.803884
+grid=8, computed worst=0.875000, exact supremum=1.000000
+grid=16, computed worst=0.125000, exact supremum=0.133975
+grid=16, computed worst=0.750000, exact supremum=0.803884
+grid=16, computed worst=0.937500, exact supremum=1.000000
+grid=32, computed worst=0.125000, exact supremum=0.133975
+grid=32, computed worst=0.781250, exact supremum=0.803884
+grid=32, computed worst=0.968750, exact supremum=1.000000
+grid=64, computed worst=0.125000, exact supremum=0.133975
+grid=64, computed worst=0.796875, exact supremum=0.803884
+grid=64, computed worst=0.984375, exact supremum=1.000000
+10242 supporting assertions passed.

@@ -1,0 +1,142 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\title{The Geometry of Impossible Goal Planning\\
+\large Sharp decision regret of Bayes-optimal point-predictive world models}
+\author{JEPA Foundations: research note, Study X candidate}
+\date{26 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A learned representation can be injective, the action-conditional prediction can be Bayes-optimal, and the planner can solve its optimization problem exactly, yet the action selected by terminal distance to a goal embedding need not maximize goal-success probability. For $n$ discrete terminal outcomes and any fixed injective embedding into a normed space, we obtain the exact worst-case regret of this decision rule, in terms of the distance of each goal vertex to the convex hull of the other outcomes relative to its furthest outcome. For Euclidean encodings of dimension at least $n-1$, the best possible worst-case regret is $1-\sqrt{n/[2(n-1)]}$, attained only by regular simplices up to similarity. At fixed $d\geq2$, the remaining guaranteed calibration fraction is $\Theta_d(n^{-2/(d-1)})$; in one dimension it vanishes already for three outcomes. A single finite goal-conditioned MDP approximates this lower bound simultaneously for every embedding. An expected squared-distance repair, a classification for normed mean-distance planners, and a distinct median-prediction obstruction illustrate precisely which assumptions must change. This is a mathematical note under explicit worst-case assumptions, not evidence of actual trained-system failure or a certified priority claim.
+\end{abstract}
+
+\section{Model and connection to actual JEPA planning}
+Maes et al.'s LeWorldModel \cite{lewm} uses squared embedding regression in Eq.~(1) and squared Euclidean distance of the predicted terminal embedding to the encoded goal in Eq.~(4). At a one-step decision with a fixed encoder and an unrestricted optimal prediction head, squared regression gives the conditional mean. We study exactly this idealized composition, granting it the true mean, perfect observed context, exact goal identity, and exact action search. This is an oracle analysis, not a theorem that joint neural training finds the oracle.
+
+Let $z_1,\ldots,z_n\in\R^d$ be distinct terminal embeddings, and let $p\in\Delta_n$ denote the actual action-conditioned distribution of the terminal outcome. A goal is an externally specified index $g$. Success means that the terminal outcome equals $g$; its probability is $p_g$. The model returns $m(p)=\sum_i p_i z_i$. The planner chooses the action with smallest $c_g(p)=\norm{m(p)-z_g}$, or any strictly increasing function thereof, including squared Euclidean norm. Define
+\[
+ h_g=\dist(z_g,\conv\{z_i:i\ne g\}),\quad
+ D_g=\max_{i\ne g}\norm{z_i-z_g},\quad
+ \gamma(Z)=\min_g h_g/D_g.
+\]
+Distances use the specified norm. For a finite menu of distributions, regret is the gap in real success probability between the best action and the chosen action. Our worst case ranges over all menus and goals. Ties are worst-case, or equivalently we take the supremum of strict reversals (zero if none). We do not require the goal to be physically unreachable or hidden.
+
+\begin{theorem}[Exact point-planning regret]
+For every distinct code $Z$ in a finite-dimensional normed space,
+\[
+ \mathcal R(Z)=1-\gamma(Z).
+\]
+If the point forecasts have uniform norm error at most $\eta$, the regret at goal $g$ is at most $\min\{1,1-h_g/D_g+2\eta/D_g\}$.
+\end{theorem}
+\begin{proof}
+Write $m(p)-z_g=(1-p_g)(v-z_g)$ with $v$ a convex combination of off-goal codes (the case $p_g=1$ has cost zero). Hence
+\[
+ (1-p_g)h_g\le c_g(p)\le(1-p_g)D_g.
+\]
+If $p$ is chosen and $q$ is optimal, then $c_g(p)\le c_g(q)$; rearranging yields $q_g-p_g\le (1-p_g)(1-h_g/D_g)\le 1-h_g/D_g$. With forecast error, insert $2\eta$ by the triangle inequality.
+
+Conversely let $p_g=0$ and choose its off-goal mixture at the convex-hull closest point. Choose $q$ supported on $g$ and a farthest off-goal outcome, with $q_g=1-h_g/D_g-\epsilon$ for any $0<\epsilon<1-h_g/D_g$. Now $c_g(p)=h_g<c_g(q)=h_g+\epsilon D_g$, so the planner strictly chooses $p$ and loses $q_g$. Take the supremum as $\epsilon\downarrow0$. If $h_g=D_g$ the upper bound is zero.
+\end{proof}
+
+\section{Euclidean minimax law and dimensional capacity}
+Define $\Gamma_{n,d}=\sup_{Z\subset\R^d, |Z|=n}\gamma(Z)$ for the Euclidean norm. This is the best available worst-case calibration fraction under arbitrary learned embeddings. No representational bottleneck, training failure, or nonidentifiability is required.
+\begin{theorem}[Exact unlimited-dimension boundary]
+For $n\ge2$,
+\[
+ \Gamma_{n,d}\le\sqrt{\frac{n}{2(n-1)}}.
+\]
+Equality is attained if $d\ge n-1$, by a regular simplex, and an attaining embedding must be a regular simplex. Thus for $n\ge3$, even with unlimited embedding dimension, the infimum worst-case goal-success regret is $1-\sqrt{n/[2(n-1)]}$.
+\end{theorem}
+\begin{proof}
+Let $\bar z=n^{-1}\sum_i z_i$ and $S=\sum_i\norm{z_i-\bar z}^2>0$. The centroid of the other $n-1$ points is an admissible convex combination:
+\[
+ \sum_i h_i^2\le \left(\frac{n}{n-1}\right)^2S,
+ \qquad
+ \sum_i D_i^2\ge\frac{1}{n-1}\sum_{i}\sum_{j\ne i}\norm{z_i-z_j}^2=\frac{2n}{n-1}S.
+\]
+Use $\gamma(Z)^2\sum_i D_i^2\le\sum_i h_i^2$. A regular simplex of side length $D$ has opposite-face distance $D\sqrt{n/[2(n-1)]}$ and realizes equality. Equality in the second displayed inequality requires each row's off-diagonal distances all equal its maximum. Symmetry then forces a common nonzero distance. The centered Gram matrix is a positive multiple of $I-\mathbf1\mathbf1^\top/n$, of rank $n-1$.
+\end{proof}
+
+For $d<n-1$ this upper bound is strict even as a supremum: normalize the diameter to 1 and translate the first point to 0. Compactness permits a subsequential limit of any maximizing sequence. Diameter 1 implies every point has farthest distance at least $1/2$, so ratios extend continuously even to collisions. A collision then has $h=0$, whereas the asserted bound is positive. Equality in the limit would require a regular simplex of rank $n-1$.
+
+\begin{theorem}[Sharp fixed-dimension exponent]
+For $d\ge2$ and $n\ge2$, constants depending only on $d$ give
+\[
+ \frac{1}{4(d-1)n^{2/(d-1)}}\le\Gamma_{n,d}
+ \le \min\left\{\sqrt{\frac{n}{2(n-1)}},
+ 72\left(\frac{d2^d}{n}\right)^{2/(d-1)}\right\}.
+\]
+For $d=1$ and $n\ge3$, $\Gamma_{n,1}=0$. In particular, at any fixed dimension, worst-case regret tends to one as the number of possible goals grows; the exponent $2/(d-1)$ is sharp, not a dimension-uniform constant claim.
+\end{theorem}
+\begin{proof}
+Normalize diameter to 1 and translate $z_1=0$. Let $K=\conv Z$, and suppose $\gamma=\gamma(Z)>0$ (otherwise the upper bound is immediate). For each $i$, let $y_i$ be a closest point in the convex hull of the other vertices, $u_i=(z_i-y_i)/h_i$. The projection inequality gives $u_i\cdot(z_i-z_j)\ge h_i$ for all $j\ne i$. Thus $u_i$ is a unit supporting normal of $K$ at $z_i$. Define the boundary points $w_i=z_i+u_i$ of $C=K+B_2^d$, with $B_2^d$ the closed unit ball. For $i\ne j$,
+\[
+ \norm{w_i-w_j}^2\ge 2(u_i-u_j)\cdot(z_i-z_j)
+ \ge2(h_i+h_j)\ge2\gamma.
+\]
+The last inequality uses $D_i,D_j\ge1/2$. Also $B_2^d\subseteq C\subseteq2B_2^d$. The gauge $\rho_C(x)=\inf\{t\ge0:x\in tC\}$ is sublinear, bounded by $\norm{x}$, and is $1$-Lipschitz. On the unit sphere $1/2\le\rho_C\le1$; thus $r(v)=1/\rho_C(v)$ is $4$-Lipschitz, and its radial boundary map $v\mapsto r(v)v$ is $6$-Lipschitz. Hence directions $v_i=w_i/\norm{w_i}$ of the boundary points have pairwise separation at least $\sqrt{2\gamma}/6$.
+
+Put $a=\sqrt{2\gamma}/12\le1$. Balls of radius $a$ about the $v_i$ have disjoint interiors and lie in the annulus with radii $1-a,1+a$. Comparing volumes and using the mean-value theorem,
+\[
+ n a^d\le(1+a)^d-(1-a)^d\le d2^d a.
+\]
+Rearrangement gives $\gamma\le72(d2^d/n)^{2/(d-1)}$.
+
+For the lower bound write $k=d-1$ and $m=\lceil n^{1/k}\rceil$. Select $n$ distinct grid points in $[-1/(2\sqrt{k}),1/(2\sqrt{k})]^k$, with $m$ equally spaced coordinates along each axis. Their pair separation is at least $\delta=1/(\sqrt{k}n^{1/k})$. Lift them to the unit sphere by $x\mapsto (x,\sqrt{1-\norm{x}^2})$. Distances cannot decrease. For the lifted $z_i$, $z_i\cdot(z_i-z_j)=\norm{z_i-z_j}^2/2\ge\delta^2/2$. This applies to every convex combination of other points, implying $h_i\ge\delta^2/2$ and $D_i\le2$. Therefore $\gamma\ge\delta^2/4$. In dimension one any intermediate point lies in the convex hull of the others.
+\end{proof}
+
+\section{A single finite world, not an encoder-dependent redefinition}
+The preceding worst-case result can be realized to arbitrary accuracy on one finite fully observed episodic MDP specified without knowledge of the embedding. Fix $n$ and an integer $L$. Form the finite grid $G_L=\{p\in\Delta_n:Lp\in\mathbb Z^n\}$. There is a start context for each ordered pair $(p,q)\in G_L^2$. Its two actions terminate in one of the same $n$ terminal states with distribution $p$ or $q$. All contexts and actions can have positive training probability. The goal is any one of the common terminal states, supplied at deployment. Give the predictor the exact context/action mean for any encoder (stronger than requiring it to learn the mean). Then for every distinct code, a context and a goal realize regret at least
+\[
+ \max\{0,1-\gamma(Z)-6n/L\}.
+\]
+Indeed any probability vector can be rounded on its support to denominator $L$ with $\ell_1$ error at most $2n/L$ by flooring and distributing the remaining units. Moving a probability vector by this amount changes its norm cost by at most $2nD_g/L$ after subtracting $z_g$. Apply Theorem 1's witness with $\epsilon>4n/L$, round both distributions on their supports, and use $p_g=0$ and the bound $2n/L$ on change of $q_g$. Take the limit $\epsilon\downarrow4n/L$; finiteness of the contexts permits maximizing over them. If the desired bound is nonpositive, regret is nonnegative. This is a worst-case context statement, not average-case over a fixed test distribution. Time-homogeneous reset dynamics can renew episodes; it remains a terminal-success task, not eventual hitting probability under unlimited retries.
+
+\section{Which repair changes the theorem?}
+\begin{proposition}[Normed exact calibration]
+For a norm-distance mean planner, zero universal regret at goal $g$ holds iff all off-goal difference vectors $z_j-z_g$ lie on a common exposed face of the ball of radius $D_g$. Equivalently there is a dual-norm-one functional $u_g$ with $u_g(z_j-z_g)=D_g$ for every $j\ne g$.
+\end{proposition}
+\begin{proof}
+If $h_g=D_g$, all off-goal vectors have norm $D_g$, as does every convex combination. A norming functional at their average must take value $D_g$ on every vector because none can exceed $D_g$. Conversely such a functional lower bounds all convex combinations' norm by $D_g$. Apply Theorem 1. In a strictly convex norm each exposed face contains only one point, hence for distinct codes at most two terminal outcomes admit zero universal regret. For $\ell_1$ every coordinate must have off-goal differences of a consistent sign for each goal. If all goals satisfy the condition, each coordinate has at most two distinct levels (an intermediate level would violate consistent sign), and every pair has a common weighted Hamming distance. These conditions also suffice. One-hot codes are an exact $\ell_1$ mean-distance solution, unlike Euclidean mean-distance.
+\end{proof}
+
+\begin{proposition}[Variance repair and its exact geometry]
+Suppose instead the planner scores $s_g(p)=\mathbb E_p\norm{z_Y-z_g}_2^2$, not the squared distance to the mean. Then every goal is universally calibrated iff the code is a regular simplex. In that case $s_g(p)=D^2(1-p_g)$ and no full distributional prediction is required: the mean and a scalar second moment suffice.
+\end{proposition}
+\begin{proof}
+The expectation is affine in $p$. If the off-goal squared distances differ, choose the closer off-goal point with zero goal success and compare it to the farthest point mixed with a sufficiently small positive goal mass. This strictly reverses success ranking. Equal off-goal distances for all goals give a common pairwise distance by symmetry. The identity
+\[
+ \mathbb E\norm{z_Y-z_g}_2^2
+ =\norm{m(p)-z_g}_2^2+\mathbb E\norm{z_Y-m(p)}_2^2
+\]
+establishes the variance correction. With a regular simplex, the linear goal-specific score is also recoverable directly from $m(p)$ (the barycentric coordinate). More generally, arbitrary decoding of the mean recovers every $p$ over all laws iff the augmented code matrix $[\mathbf 1^\top;Z^\top]$ has rank $n$ (the usual affine-independence condition; see companion Study IX for the anchor rank).
+\end{proof}
+
+\paragraph{Coordinate median is a different obstruction.}
+V-JEPA 2 uses $\ell_1$-based latent forecasting/planning \cite{vjepa}; the Euclidean mean theorem is not a direct theorem about it. If the predictor returns coordinate-wise Bayes medians, two terminal codes already suffice for a tie: a deterministic goal and any mixture with goal mass $1/2+\epsilon$ have the same unique coordinate-wise median, exactly $z_g$. With deterministic tie selection the worst regret approaches $1/2$. With two actions and a randomized rule using only these forecasts and goal, swapping the two distributions gives minimax regret at least $1/4$ in the limit. For a binary cube of dimension $d\ge3$, the law putting $1/d$ on the all-ones vector and $1-1/d$ on the all-zeros goal, and the uniform law on one-hot non-goal vertices, have identical coordinate marginals, unique coordinate medians equal to the goal, and goal probabilities $1-1/d$ versus zero. Any planner given only the separate coordinate marginal laws has two-world minimax regret at least $(1-1/d)/2$ under an action swap. This example does not claim a universal lower bound over every $\ell_1$ code. It is a classical marginal/dependence obstruction applied to the deployment rule.
+
+\section{Scope, prior art, and next tests}
+Decision-metric mismatch is already a research topic: Wang et al. \cite{alignment} analyze sufficient margin/distortion conditions, Kang et al. \cite{anisotropic} alter the training covariance, Destrade et al. \cite{value} learn value-aligned distances or quasi-distances, and H\"oftmann et al. \cite{sets} separate projection costs from predictive representations. The elementary conditional-mean identity, convex geometry, variance identity, rank criterion, and spherical packing techniques are classical. The proposed increment is the exact worst-case goal-probability regret formula for the Bayes-mean distance composition, the regular-simplex minimax constant, the fixed-dimension sharp exponent, and the uniform finite-world quantifier. A focused prior-art search has not established priority, and the argument has not been independently reviewed.
+
+The theorem neither invalidates all JEPA planning nor estimates regrets in real robotics benchmarks. It uses a finite list of distinct terminal outcomes, arbitrary binary menus of stochastic outcomes, goal-success probability, and oracle one-step means. In deterministic systems, exact means equal the realized embedding; one-step exact-goal search then has no obstruction of this kind. Nonlinear multi-step rollouts need not equal conditional means, but the single last stochastic decision already suffices for the scoped impossibility. Hard Gaussian marginal matching on a finite discrete set is not feasible; the lower bound applies to every admissible finite embedding, not to an asserted Gaussian-optimal training solution. Goal-specific value heads, expected goal scores, distributional forecasts, or additional terminal-risk information can escape.
+
+Next: (i) test the known LeWorldModel loss and Euclidean planner on the finite context-menu benchmark separated from encoder training; (ii) establish corresponding bounds for continuous goal neighborhoods and task classes, and actual median-based forecasts; (iii) compare optimal latent-only value/variance repairs and multi-step feedback in the same worlds; (iv) have the proofs independently checked and investigate convex-geometric prior art. The attached verification script checks finite examples, not the general proofs.
+
+\begin{thebibliography}{9}
+\bibitem{lewm} L. Maes et al., \emph{LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels}, arXiv:2603.19312v3, Eq. (1), (4), \url{https://arxiv.org/html/2603.19312v3}.
+\bibitem{vjepa} M. Assran et al., \emph{V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning}, arXiv:2506.09985, \url{https://arxiv.org/abs/2506.09985}.
+\bibitem{alignment} J. Wang et al., \emph{Decision-Metric Alignment in Latent World Models}, arXiv:2608.18746, \url{https://arxiv.org/abs/2608.18746}.
+\bibitem{anisotropic} M. Kang et al., \emph{Anisotropic Representations Improve Planning in JEPA World Models}, arXiv:2609.37441, \url{https://arxiv.org/abs/2609.37441}.
+\bibitem{value} M. Destrade et al., \emph{Value-guided action planning with JEPA world models}, arXiv:2601.00844, \url{https://arxiv.org/abs/2601.00844}.
+\bibitem{sets} M. H\"oftmann et al., \emph{Beyond Single Goal Images: Learning Goal Metrics for LeWorldModel Planning}, arXiv:2612.01869, \url{https://arxiv.org/abs/2612.01869}.
+\end{thebibliography}
+\end{document}
