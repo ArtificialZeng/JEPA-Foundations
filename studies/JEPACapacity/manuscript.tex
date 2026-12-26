@@ -1,0 +1,485 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Law}{\mathcal L}
+\newcommand{\KL}{\operatorname{D}_{\rm KL}}
+\newcommand{\Id}{\mathrm I}
+\newcommand{\MI}{\operatorname{I}}
+\title{The Information Capacity of Joint-Embedding Predictive Architectures\\[4pt]
+\large A sharp law for multi-context prediction, noisy training, decision recovery and architectural regularity}
+\author{Research manuscript draft for independent mathematical review}
+\date{26 December 2026}
+\begin{document}
+\renewcommand{\labelitemi}{$\bullet$}
+\maketitle
+\begin{abstract}
+We establish an exact information-capacity law for near-optimal shared-encoder JEPA objectives in a stationary product world. The objective may combine any fixed finite or countable family of action sequences, prediction horizons and conditional operators, including nonreversible task dynamics, and may use affine or unrestricted heads with either clean or deployment-matched Gaussian-noisy training inputs. Let \(b_\sigma\) be the reference Gaussian-background prediction loss and let \(\Gamma\) be the weighted sum of squared background persistence, with multipliers one for clean unrestricted heads and two for all other heads. Under a loss budget \(b_\sigma+\lambda\sigma^2\), the optimal decision-factor information per coordinate in the joint large-width and vanishing-noise limit is exactly \(\min\{H_{\rm part}(B),\frac12\log(1+\lambda/\Gamma)\}\). The converse holds uniformly in all widths and over all measurable whitened representations. A single deterministic host-phase communication encoder achieves the bound for all contexts; no per-task checkpoint or random dither is used. It follows that every \(o(\sigma^2)\)-near-optimum has vanishing decision-factor information per coordinate; the exact cost of protecting a positive fraction of tasks is given by the corresponding induced rate--distortion function. Deployment-matched noisy training does not make the objective task sufficient, and removes the clean unlimited-head factor-of-two advantage. An independent structural rigidity theorem shows that a nonexpansive exactly whitened Gaussian encoder must be linear regardless of depth, and yields an exact positive finite-width task-price boundary, separating it from the microscopic coding regime. High Gaussian-degree complexity is provably necessary to approach the latter regime. These are sharp population theorems under a specified product and spectral-gap model, not claims about arbitrary world models or the historical standing of a preprint.
+\end{abstract}
+
+\section{The question: an information capacity, rather than a failure example}
+Prior work establishes that global optima of a learned-target prediction loss can lose information or rank representations differently from a fixed-target forecast \cite{chen0,chen1}. An open joint-price conjecture in that work, \texttt{Open172.JointPrice}, asks for a common asymptotic cost of protecting Gaussian sign tasks through small deployment noise \cite{op2}. Our preceding manuscript \cite{phase5} proposed an exact analytic proof of OP2 and a one-context rate--distortion law for clean prediction heads. Here we develop a substantially broader theorem; in particular, we prove the actual information-capacity frontier rather than assume a designated task or a scalar representation. We reprove the needed upper and lower ingredients, including the novel non-self-adjoint compression step and the conditional entropy converse for noisy training.
+
+The information bottleneck and predictive rate--distortion \cite{ib,prd} formulate rate constraints directly in mutual information. Predictive state representations, bisimulation and value-equivalence methods \cite{psr,bisim,value} concern behavioral sufficiency. Our constraint instead is the optimized squared prediction loss of an endogenous target on one shared encoder, with whitening, and the conclusion is the maximum mutual information that its noisy representation can convey about a specified potentially less-persistent factor. The rate parameter emerges from the training loss, not from an imposed information bottleneck. The communication problem of transmitting messages while estimating a Gaussian channel state is classical \cite{stateamp,stateest}. Our new target is an endogenous JEPA predictable feature, not a given state-distortion objective; its entropy must first be controlled by spectral localization, and the structural prediction defect is an additional term. Prior work on anisotropic latent planning \cite{kang} studies a different fixed-planner metric mismatch. No claim is made that prediction--control gaps or information-theoretic coding principles are novel in themselves.
+
+\section{Stationary product worlds, contexts and head classes}
+Let \(B\) take values in a standard Borel probability space \((\mathcal B,\mu)\), and let \(A\sim N(0,I_d)\) be independent of \(B^d=(B_1,\ldots,B_d)\) with iid \(\mu\) coordinates. A context \(e\) is any member of a fixed nonempty finite or countably infinite set \(\mathcal E\) with weights \(w_e>0\), \(\sum_e w_e=1\). Given the current input \((A,B^d)\), its target pair has independent background and task transition laws
+\[
+ A'_e=a_e A+\sqrt{1-a_e^2}\,\xi_e,\qquad
+ B'{}^d_e \sim K_e^{\otimes d}(B^d,\cdot),\qquad 0<a_e<1.
+\]
+Here \(K_e\) is a Markov kernel preserving \(\mu\), also denoting its conditional-expectation operator on \(L^2(\mu)\), and
+\[
+ r_e=\max\{a_e^2,\norm{K_e|_{L_0^2(\mu)}}_{\rm op}\}<a_e .
+\]
+It need not be reversible or have a real spectrum. Only the conditional pair laws enter the population objective; no joint coupling of different target contexts is required.
+
+For example, consider fixed open-loop action strings in a product controlled world, with common stationary task law and each action's Gaussian persistence strictly exceeding its task centered operator norm. A string of actions has persistence equal to the product of those of its actions and task operator the composition of its kernels; hence it meets the hypothesis by submultiplicativity. Repeated steps and arbitrary fixed weighted lists of finite action strings are allowed even for noncommuting kernels. We do not assume that logged data identify unobserved action outcomes, or cover feedback-dependent policies that change the conditional laws.
+
+A single shared measurable encoder \(f:\R^d\times\mathcal B^d\to\R^d\) at all times and contexts has \(Z=f(A,B^d)\), \(Z'_e=f(A'_e,B'{}^d_e)\), and exact centering and whitening:
+\[
+ \E Z=0,\quad \E ZZ^\top=I_d.
+\]
+Let \(W=Z+\sigma G\), \(G\sim N(0,I_d)\) independent of the source and dynamics, with \(\sigma>0\). The predictor optimized for context \(e\) has one of four types:
+\begin{center}
+\begin{tabular}{cclcc}
+\toprule
+Type & Training input & Predictor & \(\nu_e\) & \(c_e\)\\
+\midrule
+N & \(Z\) & unrestricted measurable & 0 & 1\\
+A & \(Z\) & affine & 0 & 2\\
+M & \(W\) & unrestricted measurable & 1 & 2\\
+L & \(W\) & affine & 1 & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+The deployment observation is always \(W\), regardless of the clean or noisy training input. Type M is fully deployment-matched training with a nonlinear head. The training loss for \(e\), \(J_e(f,\sigma)\), is the optimal squared prediction risk per coordinate; the total is \(J=\sum_e w_e J_e\). The Gaussian background code \(f(A,B)=A\) attains
+\[
+ b_\sigma=\sum_e w_e\left(1-\frac{a_e^2}{(1+\sigma^2)^{\nu_e}}\right),\quad
+ b_0=\sum_e w_e(1-a_e^2).
+\]
+We do not presuppose that \(b_\sigma\) is the true optimum at positive noise. Let
+\[
+ N_0=\sum_e w_e\nu_e a_e^2,\qquad
+ \Gamma=\sum_e w_e c_e a_e^2>0,
+ \qquad
+ H_{\rm part}(B)=\sup_{\pi\text{ finite measurable}}H(\pi(B)).
+\]
+Entropies and rates use natural logarithms. \(H_{\rm part}\) is the usual discrete Shannon entropy for countably discrete sources (possibly infinite), and is infinite if the source has a nonatomic component.
+
+\begin{theorem}[Information capacity of a multi-context JEPA]
+\label{thm:capacity}
+For each fixed budget \(\lambda\ge0\), define
+\[
+ \mathcal C_{d,\sigma}(\lambda)=
+ \sup_{f:\ J(f,\sigma)\le b_\sigma+\lambda\sigma^2}
+       \frac1d \MI(B^d;W),
+\]
+with exact whitening as above. Then
+\begin{equation}
+ \boxed{\quad
+ \lim_{\substack{d\to\infty\\ \sigma\downarrow0}}
+ \mathcal C_{d,\sigma}(\lambda)
+   =\min\left\{H_{\rm part}(B),\frac12\log(1+\lambda/\Gamma)\right\}.\quad}
+ \label{eq:capacity}
+\end{equation}
+The limit is joint, not iterated: every tolerance holds for all sufficiently large \(d\) and sufficiently small positive \(\sigma\), independently. Moreover
+\begin{equation}
+ \inf_f J(f,\sigma)=b_\sigma+o(\sigma^2)
+ \quad\text{uniformly over all widths }d\ge1.
+ \label{eq:floor}
+\end{equation}
+For any sequence of encoders with \(J-\inf_f J=o(\sigma^2)\) as \(\sigma\downarrow0\) (the widths may vary arbitrarily), \(\MI(B^d;W)/d\to0\). More generally if the normalized loss budget converges to \(\lambda\ge0\), the information rate has limit superior at most the right hand side of \eqref{eq:capacity}.
+\end{theorem}
+The scalar \(\Gamma\) is a head- and dynamics-dependent information price; increasing the list of horizons and open-loop action sequences within the model changes this scalar but does not remove the zero-rate boundary at the optimum. The conditional operators themselves may be nonnormal. Equation \eqref{eq:capacity} includes both a converse for every code and a matching achievability claim. It is not a statement that all possible finite tasks have the same decoding difficulty.
+
+\begin{corollary}[Exact fraction-of-tasks law]
+\label{cor:decision}
+Let \(\ell:\mathcal B\times\mathcal D\to[0,1]\) be a bounded decision loss with finite decision alphabet. Let \(D_{\min}=\E\min_u\ell(B,u)<D<D_0=\min_u\E\ell(B,u)\), and
+\[
+ R(D)=\inf_{Q:\,\E\ell(B,U)\le D}\MI(B;U).
+\]
+For \(0\le q\le1\), require at least \(\lceil qd\rceil\) of the \(d\) tasks to meet risk at most \(D\) using one deployed \(W\) with coexisting heads. The least excess loss above \(b_\sigma\), divided by \(\sigma^2\), has the joint limit
+\begin{equation}
+ \boxed{ \Gamma\big(\exp(2qR(D))-1\big). }\label{eq:decision}
+\end{equation}
+For the full set \(q=1\) this generalizes the prior clean one-context price theorem and OP2 to all four head modes, multiple horizons and nonreversible action kernels. In particular with matched-noise unrestricted heads the coefficient is two rather than one: the unlimited clean predictor's half-price advantage disappears, but task sufficiency is not automatically recovered.
+\end{corollary}
+The statement concerns an existential attainable decision region under the loss budget; arbitrary near-optima below that price cannot meet the specified requirements. The optimal value alone above that price does not guarantee every encoder achieves the task. This distinction between existence and universal certification is important.
+
+\section{Spectral identities without reversibility}
+Write \(\mathcal H=L_0^2(A,B^d)\) as the centered Hilbert space, and \(T_e F=\E[F(A'_e,B'{}^d_e)\mid A,B^d]\). Hermite degrees in \(A\) reduce \(T_e\), since the background transition acts by \(a_e^k\) on degree \(k\) (as follows from the Gaussian exponential generating function). The task operator preserves constants and the centered subspace by stationarity; on the centered product it has norm at most its one-coordinate centered norm, using the tensor decomposition into centered coordinate subsets. The \(d\) pure linear background functions span a reducing subspace with \(T_e=a_e I\) there; on its complement in \(\mathcal H\) the norm is at most \(r_e<a_e\). Write \(P_1\) for the projection onto that subspace and \(H_m\) for the projection onto all background degrees \(>m\). We have \(\norm{T_e H_m}_{\rm op}\le a_e^{m+1}\) and \(\norm{T_e}_{\rm op}\le a_e\).
+
+Let \(F:\R^d\to\mathcal H\) be the synthesis map with orthonormal columns \(F_i\), the coordinates of the encoder. Denote by \(P=FF^*\) its orthogonal range projection and by \(C_e=F^*T_eF\) the compression, not assumed symmetric. Define the common residual energy
+\[
+ E_1=\norm{(I-P_1)F}_F^2,\quad
+ E_H=\norm{H_m F}_F^2,
+\]
+where the Frobenius notation for a map out of \(\R^d\) means sum of squared Hilbert norms of its columns. For the scalar per-coordinate defect write
+\begin{equation}
+ A_e=a_e^2-d^{-1}\norm{T_e F}_F^2
+ \ge (a_e^2-r_e^2)E_1/d,\qquad
+ A_e\ge(a_e^2-a_e^{2(m+1)})E_H/d .
+ \label{eq:struct}
+\end{equation}
+These follow by orthogonal reducing subspaces and the norm bound. The four head prices relative to the noiseless baseline \(1-a_e^2\) have exact or lower-bound forms:
+\begin{align}
+ p_e^{\rm N}&=A_e+d^{-1}\norm{(I-Q_Z)T_e F}_F^2\ge A_e,\label{eq:N}\\
+ p_e^{\rm A}&=A_e+d^{-1}\norm{(I-P)T_e F}_F^2
+              =a_e^2-d^{-1}\norm{C_e}_F^2,\label{eq:A}\\
+ p_e^{\rm M}&=A_e+d^{-1}\E\norm{T_e f-\E[T_e f\mid W]}^2,\label{eq:M}\\
+ p_e^{\rm L}&=(p_e^{\rm A}+a_e^2\sigma^2)/(1+\sigma^2).\label{eq:L}
+\end{align}
+Here \(Q_Z\) is conditional expectation onto the sigma field of the clean code; in \eqref{eq:M}, \(T_e f\) denotes the vector of conditional means of its future coordinates given the full present. Orthogonal regression gives \eqref{eq:N}, \eqref{eq:M}; whitened affine least squares on \(Z\) and \(W\) gives \eqref{eq:A}, \eqref{eq:L}. All prices are nonnegative, even at positive noise. The total relative to \(b_0\) is \(p=J-b_0=\sum_e w_ep_e\).
+
+\begin{lemma}[Nonnormal affine compression and common good space]
+\label{lem:compression}
+Fix a finite set \(S\subset\mathcal E\), a cutoff \(0<\epsilon<\min_{e\in S}a_e\), and \(0<\delta<1\). For affine contexts in \(S\) (types A and L), let \(\mathcal G_e\subset\R^d\) span the left singular vectors of \(C_e\) with singular values \(\ge a_e-\epsilon\). Let \(G_*\) be the orthogonal projection onto their intersection; if there are no affine contexts take \(G_*=I_d\). Write \(g=\operatorname{rank}G_*, b=d-g, E_{H,g}=\norm{H_m F G_*}_F^2\). Then
+\begin{align}
+ b&\le\sum_{e\in S:\ {\rm affine}}
+           \frac{d\,p_e^{\rm A}}{a_e^2-(a_e-\epsilon)^2},\label{eq:bad}\\
+ d p_e^{\rm A}&\ge
+ (a_e^2-a_e^{2(m+1)})E_{H,g}
+ +(1-\delta)(a_e-\epsilon)^2 E_{H,g}
+ -\delta^{-1}a_e^{2(m+1)} E_1
+ \quad(e\in S\text{ affine}).\label{eq:affinehigh}
+\end{align}
+\end{lemma}
+\begin{proof}
+Every singular value is at most \(a_e\), so a bad left singular direction consumes at least the denominator in \eqref{eq:bad}; codimensions of a finite intersection add at most. To get an additional price beyond \eqref{eq:struct}, observe
+\[
+ H_m(I-P)T_e F=T_e H_m F-H_m F C_e.
+\]
+Thus its squared norm is a lower bound for the affine conditional projection defect in \eqref{eq:A}. For \(U=H_m F C_e\), \(V=T_e H_m F\), use
+\[
+ \norm{U-V}_F^2\ge (1-\delta)\norm U_F^2-\delta^{-1}\norm V_F^2.
+\]
+Since \(C_e C_e^*\succeq(a_e-\epsilon)^2G_*\), the first term is at least \((1-\delta)(a_e-\epsilon)^2 E_{H,g}\). The second has norm squared at most \(a_e^{2(m+1)}E_H\le a_e^{2(m+1)}E_1\). Adding the structural term gives \eqref{eq:affinehigh}. Using left singular spaces rather than eigenvectors is essential; the kernels of different actions need not commute.
+\end{proof}
+
+\section{A uniform Gaussian-host information estimate}
+We give the entropy estimate and its application to arbitrary good output directions; this also identifies input-frequency requirements.
+
+\begin{lemma}[Smoothed Gaussian host]
+\label{lem:entropy}
+Let \(X\sim N(0,I_k)\) be independent of a variable \(V\), and \(u(X,V)\) have finite second moments and square-integrable weak derivatives in \(X\). If \(N\) is independent standard Gaussian, then for every \(t>0\),
+\begin{equation}
+ \E_V\KL\big(\Law(X+u+\sqrt t N\mid V)\,\|\,N(0,(1+t)I_k)\big)
+ \le\tfrac12\E\norm u^2+\tfrac12\E\norm{\nabla_X u}_F^2\log(1+t^{-1}).
+ \label{eq:entropy}
+\end{equation}
+In particular the same bound holds for the mutual information between \(V\) and the displayed vector.
+\end{lemma}
+\begin{proof}
+Condition on \(V\). For \(Y_s=X+u(X)+\sqrt sN\), with density \(p_s\), integration by parts in \(X,N\) against a smooth compactly supported vector test function gives
+\[
+ Y_s+(1+s)\nabla\log p_s(Y_s)=
+ \E[u(X)+s^{-1/2}J_u(X)^\top N\mid Y_s],
+\]
+where \((J_u)_{ji}=\partial_i u_j\). The \(i\)th component of the Jacobian term comes from transferring \(\partial_i u_j\,\partial_j\phi_i(Y_s)\) to the independent noise. Gaussian Sobolev approximation extends the identity from smooth \(u\). Conditional Jensen and independence imply relative Fisher information for \(q_s=N(0,(1+s)I_k)\) at most \((\E\norm u^2+s^{-1}\E\norm{J_u}_F^2)/(1+s)^2\); the cross term vanishes before projection. Both densities evolve by heat convolution, so the relative de Bruijn derivative of KL is minus half this relative Fisher information. This also follows by differentiating \(-h(p_s)+\frac{k}{2}\log(2\pi(1+s))+\E\norm{Y_s}^2/[2(1+s)]\) on \(s>0\). Gaussian smoothing and finite second moments justify the heat identity away from zero. The terminal entropy tends to zero since it is at most \(\E\norm u^2/(2s)\), comparing the Gaussian convolutions with the same \(X\). Integrate from \(t\) to infinity using \(\int_t^\infty(1+s)^{-2}ds=(1+t)^{-1}\) and \(\int_t^\infty s^{-1}(1+s)^{-2}ds=\log(1+t^{-1})-(1+t)^{-1}\). Drop the negative correction and average over \(V\). The chain identity for KL against the fixed reference law includes the mutual information and a nonnegative marginal KL.
+\end{proof}
+This is an elementary application of Gaussian integration by parts and entropy flow; related Stein/entropy methods are classical \cite{stein}. Its application below does not require the perturbed host to be invertible.
+
+\begin{lemma}[Information capacity needs high-degree residual energy]
+\label{lem:infocap}
+For a sequence of exactly whitened codes of any widths with \(E_1/d=O(\sigma^2)\), take any output subspace of rank \(g=d-b\), where \(b/d=O(\sigma^2)\). Let \(E_{H,g}\) be the high background-degree energy in its coordinates. With \(R_f=\MI(B^d;W)/d\), for each fixed integer \(m\ge1\),
+\begin{equation}
+ R_f\le o(1)+\tfrac12\log\left(1+\frac{E_{H,g}}{d\sigma^2(1-\sigma^2)}\right),\label{eq:infocap}
+\end{equation}
+where the error is bounded uniformly in widths and codes satisfying the indicated bounds. The statement remains valid for \(m=m(\sigma)\) with \(m\sigma^2\log(1/\sigma)\to0\).
+\end{lemma}
+\begin{proof}
+Rotate outputs to split good and bad subspaces. On good coordinates the \(A\)-linear coefficient matrix \(U\) satisfies \(UU^\top\preceq I_g\). Its rectangular polar decomposition is \(U=P_g O\), where \(P_g=(UU^\top)^{1/2}\), \(O\) has orthonormal rows (extend on a null singular space). Put \(X=OA\), and \(A_\perp\) the independent complementary Gaussian coordinates. The good encoding is \(X+u+v\), where \(v=H_m F_g\) and \(u=(P_g-I)X+(I-H_m)(I-P_1)F_g\). Orthogonality gives \(\E\norm u^2\le2E_1\) by \((1-s)^2\le1-s^2\) for \(0\le s\le1\). Since \(u\) has background Hermite degree at most \(m\), derivative Parseval implies \(\E\norm{\nabla_Xu}_F^2\le2mE_1\); the task coefficient functions need not be smooth. Let \(\eta=\sigma^2\) for \(0<\sigma<1\); split independent noise into \(\eta N_1+\sqrt{\sigma^2-\eta^2}N_2\). With \(Y=X+u+\eta N_1\), conditioning on \((B^d,A_\perp)\) and Lemma~\ref{lem:entropy} gives
+\[
+ I(B^d;Y)\le E_1[1+m\log(1+\sigma^{-4})].
+\]
+The good output is \(Y+v+\sqrt{\sigma^2-\eta^2}N_2\). Giving the auxiliary \(Y\) to the information bound, not to the actual task decoder, and using maximum Gaussian entropy and independent noise yields
+\[
+ I(B^d;W_g)\le I(B^d;Y)+\frac g2\log(1+E_{H,g}/(g(\sigma^2-\eta^2))).
+\]
+Indeed conditional on \(Y\) the upper entropy is at most the unconditional entropy of the correction plus remaining noise, and the lower conditional entropy (also conditioning on \(B^d\)) is at least the independent noise entropy by additionally conditioning on \(v\). The discarded coordinates contribute conditional mutual information \(\le (b/2)\log(1+\sigma^{-2})\) by whitening and independent noise. Use \(g\log(1+x/g)\le d\log(1+x/d)\). These explicit error bounds divided by \(d\) vanish under the stated assumptions, including the growing-degree version. If \(g=0\) the assumed small bad fraction cannot hold for small \(\sigma\).
+\end{proof}
+A simpler background-given bound will also be useful: writing \(Z=UA+r\), independence of \(A\) and \(B^d\) gives
+\begin{equation}
+ R_f\le \frac1d I(B^d;W\mid A)
+       \le \frac12\log(1+E_1/(d\sigma^2)).
+ \label{eq:rough}
+\end{equation}
+Conditional on \(A\), the signal correction has second moment \(E_1\) and Gaussian noise, so use Gaussian entropy and Jensen. This rough bound ensures compactness of the rate in any \(O(\sigma^2)\) price band, but it does not distinguish low and high-degree corrections.
+
+\section{Matched-noise prediction: a second communication converse}
+The next estimate measures not merely the information about the task but the resolution available to reconstruct the predictable part of the future code. This is absent from the clean nonlinear training problem.
+
+\begin{lemma}[Noisy estimation of a smoothed predictable target]
+\label{lem:matched}
+Suppose \(p=J-b_0=O(\sigma^2)\); the constant and the context family are fixed. For every fixed context \(e\),
+\begin{equation}
+ \frac1d\E\norm{T_e f-\E[T_e f\mid W]}^2
+ \ \ge\ a_e^2\left(\frac{e^{2R_f-o(1)}}{1+\sigma^{-2}}-\sigma^4\right).
+ \label{eq:matched}
+\end{equation}
+The error is uniform over width and encoders within the price band for this fixed context.
+\end{lemma}
+\begin{proof}
+Choose one context \(e_0\) of positive weight. By \eqref{eq:struct}--\eqref{eq:L}, or the full-state regression lower bound directly, \(E_1/d\le p/[w_{e_0}(a_{e_0}^2-r_{e_0}^2)]=O(\sigma^2)\). Similarly \(A_e=O(\sigma^2)\). In the full rectangular polar alignment of the \(d\) background coordinates, write \(f=P_0 X+r\), where \(X=OA\) is standard Gaussian and \(\E\norm r^2=E_1\). Consider the observable function of the full current state
+\[
+ H=T_e f/a_e=X+u,\quad u=(P_0-I)X+T_e r/a_e .
+\]
+Its perturbation has squared norm \(O(E_1)\). Moreover \(T_e\) damps every background Hermite degree \(k\) by \(a_e^k\); the task operator is a contraction. Therefore
+\[
+ \E\norm{\nabla_X(T_e r/a_e)}_F^2
+ \le \sup_{k\ge1} k\,a_e^{2k-2}\,E_1.
+\]
+That supremum is finite for fixed \(e\). Add the linear deficit derivative and bound the squared sum by twice the sum of squares. This proves \(\E\norm{\nabla_Xu}_F^2=O_e(E_1)\), even if the encoder itself has no derivatives. The derivative formula follows by convergence of the Hermite truncations in Gaussian Sobolev norm; no regularity in \(B\) is used.
+
+Set \(\widetilde H=H+\eta N\) with \(\eta=\sigma^2\) and \(N\) independent of everything including \(W\). Applying Lemma~\ref{lem:entropy} with \(V=B^d\), the average conditional KL relative to \(N(0,(1+\eta^2)I_d)\) is \(o(d)\). Also
+\(\E\norm H^2=d(1-A_e/a_e^2)\), so the conditional differential entropy formula yields
+\[
+ h(\widetilde H\mid B^d)\ge (d/2)\log(2\pi e)-o(d).
+\]
+The error includes \(d A_e/(2a_e^2)\) and the smoothed-host bound; both are uniform for the fixed context. On the other hand conditional data processing gives
+\begin{align*}
+ I(\widetilde H;W\mid B^d)&\le I(A;W\mid B^d)\\
+ &=I(A,B^d;W)-I(B^d;W)\\
+ &\le (d/2)\log(1+\sigma^{-2})-dR_f.
+\end{align*}
+The upper bound is the Gaussian entropy upper bound for \(W\) of covariance \((1+\sigma^2)I_d\) minus the independent Gaussian noise entropy. Combining conditional entropy and maximum entropy at a fixed average mean-square estimation error (conditional Jensen) gives
+\[
+ d^{-1}\operatorname{mmse}(\widetilde H\mid B^d,W)\ge
+ (1+\sigma^{-2})^{-1}e^{2R_f-o(1)}.
+\]
+Adding the independent \(N\) changes the MMSE of \(H\) by exactly \(d\eta^2\) given \(W,B^d\); dropping \(B^d\) can only increase the MMSE. Multiply by \(a_e^2\) to establish \eqref{eq:matched}. The artificial smoothing noise is solely a proof device, not a change to the train-time target.
+\end{proof}
+
+\section{Universal converse for the loss budget}
+\label{sec:converse}
+Take any sequence \(\sigma\downarrow0\), arbitrary widths, and encoders with \(p/\sigma^2\) bounded above. In this band \(E_1/d=O(\sigma^2)\), as in Lemma~\ref{lem:matched}; by \eqref{eq:rough}, \(R_f\) is also bounded. Passing to a subsequence realizing the desired lower limit and with \(R_f\to R\) is therefore legitimate. Let \(P_R=e^{2R}-1\). Fix a finite subset \(S\), choose the common good subspace from Lemma~\ref{lem:compression} with a fixed cutoff. For type L the clean price in \eqref{eq:L} is \(\le(1+\sigma^2)p_e^{\rm L}\), so all affine bad codimensions in \eqref{eq:bad} are \(O(d\sigma^2)\). Equation \eqref{eq:infocap} implies for every fixed \(m\)
+\[
+ \liminf \frac{E_{H,g}}{d\sigma^2}\ge P_R .
+\]
+For type N the structural bound \eqref{eq:struct} gives coefficient at least \((a_e^2-a_e^{2(m+1)})P_R\). For types A/L the extra affine compression penalty \eqref{eq:affinehigh} contributes the second coefficient; its negative error divided by \(d\sigma^2\) is bounded by a fixed constant times \(\delta^{-1}a_e^{2(m+1)}\). For type M add \eqref{eq:matched}, whose contribution after normalization tends below to \(a_e^2e^{2R}\). For type L the noise term in \eqref{eq:L} contributes \(a_e^2\).
+
+Since every \(p_e\) is nonnegative, summing over \(S\), then taking \(m\to\infty\), \(\epsilon,\delta\downarrow0\) gives
+\[
+ \liminf\frac p{\sigma^2}\ \ge\ \sum_{e\in S}w_e a_e^2(c_e P_R+\nu_e).
+\]
+Each finite set has fixed constants, so no uniform spectral-gap assumption across a countable family is needed. Increase the finite sets to exhaust \(\mathcal E\); all terms are nonnegative. It follows that
+\begin{equation}
+ \liminf \frac{p}{\sigma^2}\ge N_0+\Gamma(e^{2R}-1).
+ \label{eq:master}
+\end{equation}
+This holds on every subsequence on which \(R_f\) has a limit and the price is bounded; if a price band is not bounded the corresponding finite lower claim is automatic where the price diverges. Since \((b_\sigma-b_0)/\sigma^2=N_0/(1+\sigma^2)\), the converse for any bounded budget above \(b_\sigma\) follows. This proves the information-rate constraint even if the width does not grow.
+
+Setting \(R\ge0\) in \eqref{eq:master} proves the uniform small-noise lower bound on the true infimum in \eqref{eq:floor}: otherwise along some sequence of widths and times an approximately minimizing code would violate \eqref{eq:master} at \(R\ge0\). The background code attains \(b_\sigma\) exactly, proving the upper bound. Consequently every \(o(\sigma^2)\)-near-optimum has vanishing information rate. The Shannon entropy cap \(R_f\le H_{\rm part}(B)\) follows from the chain rule, since each \(B_j\) is independent of \(B_{<j}\) and \(I(B_j;W,B_{<j})\le H_{\rm part}(B)\) by finite-partition approximation. This completes the capacity converse.
+
+\section{Achievability for one encoder and every context}
+\label{sec:achieve}
+We prove the matching capacity. The coding construction is also used to achieve the task law; we spell it out to make explicit the no-common-dither, exact-whitening and joint-limit requirements inherited from our earlier one-context price manuscript \cite{phase5}.
+
+\subsection{Finite-block communication with bounded displacement}
+For any fixed power \(P_*>0\) and any rate \(r<\frac12\log(1+P_*)\), classical quantization-good lattices and the mod-lattice channel achieve deterministic finite-block message transmission. We recall the ingredients. Choose a full-rank lattice \(\Lambda\) in \(\R^k\) with bounded symmetric Voronoi cell \(\mathcal V\), scaled to second moment \(P_*\) per coordinate, and normalized second moment \(G(\Lambda)=P_*/\operatorname{vol}(\mathcal V)^{2/k}\) arbitrarily close to \(1/(2\pi e)\) \cite{goodlattice,erez}. Let \([x]_\Lambda\) denote reduction to this cell, and \(\gamma=P_*/(1+P_*)\). For uniform \(U\) on the cell and independent standard Gaussian \(N\), the additive torus channel
+\[
+ \tilde V=[v+(\gamma-1)U+\gamma N]_\Lambda
+\]
+with Haar-uniform input \(v\) has uniform output. Its mutual information per dimension is at least
+\[
+ \tfrac12\log(1+P_*)-\tfrac12\log(2\pi e G(\Lambda)).
+\]
+Indeed modulo reduction cannot increase differential entropy (partition the original density into cell index and residual); the unwrapped effective noise has second moment \(P_* /(1+P_*)\) per coordinate and Gaussian maximum entropy gives the displayed bound. The torus noise is a bounded variable plus positive Gaussian noise; its wrapped density is continuous, bounded and strictly positive on the compact torus. Thus ordinary independent uses of this channel permit rates below the bound with arbitrarily small maximal decoding error: draw random Haar codewords, use a threshold information-density decoder, apply the weak law for the correct word and the exponential union bound for independent incorrect words, then expurgate half the messages to turn average into maximal error. Choose \(k\) to make the capacity bound strictly exceed \(r\); take a large fixed block dimension \(m\) that is a multiple of \(k\). The code uses the product lattice \(\Lambda^{m/k}\).
+
+Let the selected message \(M\) be a deterministic function of the task block \(B^m\) and optionally a finite host seed \(S\) (quantile bin of \(A_1\), independent of the tasks). The channel codeword \(v(M)\) determines the pre-whitening feature
+\begin{equation}
+ \widehat Z_\sigma=A+\sigma x_\sigma,\qquad
+ x_\sigma=[v(M)-\gamma A/\sigma]_{\Lambda^{m/k}}.
+ \label{eq:encode}
+\end{equation}
+The actual decoder can reduce its received signal modulo the lattice:
+\[
+ [\gamma(\widehat Z_\sigma+\sigma G)/\sigma]
+ = [v(M)+(\gamma-1)x_\sigma+\gamma G].
+\]
+There is no externally supplied dither or seed. For fixed \(m\), the distribution of \(cA\) modulo the fixed product lattice converges in total variation to Haar as \(c\to\infty\), also conditional on each finite quantile bin. For a continuous compactly supported density this is the uniform Riemann-sum limit on the cell; general integrable densities follow by \(L^1\) approximation and TV contraction. Conditional task and seed values merely translate the torus phase, so the convergence is uniform in the channel word. Thus \(x_\sigma\) approaches independent Haar on the product cell jointly with the task and seed, and its moment \(\E\norm{x_\sigma}^2/m\to P_*\); its size is uniformly bounded in \(\sigma\) at fixed \(m\). The actual channel tends in TV to the one designed above, so maximum channel error plus \(o(1)\) bounds its average decoding error under any source law.
+
+Whiten exactly: \(f_\sigma=\Sigma_\sigma^{-1/2}(\widehat Z_\sigma-\E\widehat Z_\sigma)\) for its covariance \(\Sigma_\sigma\to I_m\). A decoder seeing \(W=f_\sigma+\sigma G\) may undo whitening, leaving \(\widehat Z_\sigma+\sigma\Sigma_\sigma^{1/2}G\). For the fixed block this noise covariance modification tends in TV to unit Gaussian by the Gaussian KL formula. The same readout therefore achieves the designed error up to \(o(1)\).
+
+\subsection{Price accounting for every context}
+The residual energy of this exactly whitened code is at most
+\begin{equation}
+ E_1(f_\sigma)\le \sigma^2\norm{\Sigma_\sigma^{-1}}_{\rm op}\E\norm{x_\sigma}^2
+ =m\sigma^2(P_*+o(1)).
+ \label{eq:energy}
+\end{equation}
+More precisely, the high-frequency correction is nearly orthogonal to every fixed collection of \(A\)-Hermite degrees, even with arbitrary task coefficients: for each host polynomial integrate it against the weighted conditional host density restricted to each seed bin. The Riemann-sum limit for integrable signed weights is uniform on the torus under any translated bounded centered cell-valued function. The cell mean of the correction is zero by symmetry. Thus the conditional background-polynomial coefficient tends to zero uniformly in the message (and hence in the task state), summing over finitely many bins. At fixed \(m\) each finite collection of background degrees is finite-dimensional, so the \(L^2\) energy of each such projected component tends to zero. On all remaining degrees the operator \(T_e\) has norm at most \(a_e^{L+1}\), independently of the task operator. Taking \(\sigma\downarrow0\) at fixed cutoff \(L\) then \(L\to\infty\), it follows that \(\norm{T_e x_\sigma}_2\to0\) for each fixed context. In particular if \(r_\sigma=(I-P_1)f_\sigma\) denotes its residual coordinate functions,
+\[
+ \norm{T_e r_\sigma}_2=o(\sigma)\quad (m\text{ fixed}).
+\]
+This is stronger than mere weak convergence of the encoder and valid even with infinitely many task-state modes.
+
+For type A, the shared predictor \(a_e Z\) is a valid affine head; subtracting the noiseless baseline leaves
+\[
+ \frac{2a_e}{m}\left(a_e E_1(f_\sigma)-\sum_i\langle r_{\sigma,i},T_e r_{\sigma,i}\rangle\right)
+ \le 2a_e^2 P_*\sigma^2+o(\sigma^2).
+\]
+For types L and M, use the same scalar linear predictor on \(W\), adding exactly \(a_e^2\sigma^2\) to this risk because the extra input noise is independent. For type N only, a further microscopic injection lowers the price. Because the full input is standard Borel and atomless due to the Gaussian host, any finite-dimensional measurable code can be approximated arbitrarily closely in \(L^2\) by an injective code: quantize its output into countably many small cubes and use a Borel injection of each preimage into a line segment inside the cube, with disjoint cube images and measurable inverses. Then center and whiten by an invertible affine map with covariance approaching the identity. Choose this perturbation for each \(\sigma\) to have full block \(L^2\) norm \(o(\sigma)\), and denote the resulting exact white encoder again by \(f_\sigma\). For the noisy observation the joint law with the full source changes in TV by \(o(1)\), since the conditional Gaussian KL is at most \(\E\norm{\Delta f}^2/(2\sigma^2)=o(1)\). Thus message recoverability persists. Equation \eqref{eq:energy} and the decorrelation bounds persist as well. The clean unlimited training head now sees a measurable encoding of the entire present state, so \(Q_Z=I\) on input functions, and its excess is only \(A_e\le a_e^2 E_1(f_\sigma)/m\). This yields coefficient \(a_e^2P_*\) rather than \(2a_e^2P_*\). The injection is permitted by the stated measurable class and exact clean observation, not by arbitrary finite-precision implementations.
+
+Using this same perturbed code for all contexts, the total price satisfies
+\begin{equation}
+ \limsup_{\sigma\downarrow0}\frac{J(f_\sigma,\sigma)-b_0}{\sigma^2}
+ \le N_0+\Gamma P_* .
+ \label{eq:totalupper}
+\end{equation}
+For infinitely many contexts the exchange of limit and weighted sum is justified as follows: the affine candidate is bounded by \(4E_1/m\) in excess (since \(a_e\le1\) and \(\norm{T_e}\le a_e\)), noisy training adds \(\le\sigma^2\), and the injected clean nonlinear price is \(\le E_1/m\). These give a uniform bound on normalized price for all contexts at fixed \(m\). Dominated convergence with the probability weights yields \eqref{eq:totalupper}, even though individual spectral gaps need not be uniform.
+
+\subsection{From message transmission to exact information capacity}
+Given \(\lambda>0\), choose any target rate \(R<\min\{H_{\rm part}(B),\frac12\log(1+\lambda/\Gamma)\}\), \(R\ge0\). There is \(R'>R\) strictly below both caps. Choose \(P_*<\lambda/\Gamma\) with \(R'<\frac12\log(1+P_*)\), and take a finite partition \(U=\pi(B)\) whose entropy \(h_U>R'\). Within a sufficiently large block \(m\), transmit the partition symbols of a fixed fraction \(q'\) of its coordinates, with rate \(q'h_U\) strictly between \(R\) and \(\frac12\log(1+P_*)\). The iid finite-alphabet source can be losslessly compressed at asymptotic rate \(h_U\) up to vanishing block error by indexing its typical set (size at most \(e^{l(h_U+\varepsilon)}\) for \(l\) transmitted symbols). Choose the finite source and channel codes with sufficiently small block error \(\varepsilon_c\); Fano's inequality gives
+\[
+ \frac1m I(B^m;W)\ge
+   \frac{l h_U}{m}-\frac{h_2(\varepsilon_c)+\varepsilon_c\,l\log|\pi|}{m}-o(1)>R
+\]
+for all sufficiently small \(\sigma\); alternatively apply Fano to the actual combined block error after the \(o(1)\) perturbation. Here \(|\pi|\) is the finite partition cardinality. A decoder actually recovers the transmitted symbols from \(W\), so no information lower bound is based on the clean code alone. The total price obeys \eqref{eq:totalupper} with strict budget slack. The case \(H_{\rm part}=0\) has nothing to prove; if the cap is zero use the always-feasible background code.
+
+To obtain all large widths, repeat that fixed block encoder on independent disjoint blocks. Use \(A\) for the fewer than \(m\) remainder coordinates, with no task message. Independent blocks imply product channels and additive information. All block coordinates are white with zero interblock covariance, and combining block heads gives no greater loss than the sum of block risks. For any requested tolerance, \(m\) is fixed first, then the small-noise bound is chosen for it, then \(d\ge N\) so the remainder fraction is arbitrarily small. Thus the rate \(R\) and strict loss-budget slack hold simultaneously for all these widths and noises, not just multiples. Let \(R\) tend to the cap. This proves Theorem~\ref{thm:capacity}; \(\lambda=0\) follows by the converse and the background code. \qed
+
+\subsection{Exact decision-fraction achievability}
+For Corollary~\ref{cor:decision}, a feasible set of \(\lceil qd\rceil\) heads implies \(I(B^d;W)\ge\sum_j I(B_j;W)\ge\lceil qd\rceil R(D)\) by independence and data processing. Equation \eqref{eq:master} proves the lower limit, irrespective of how they are selected.
+
+For the upper, take \(P_*>\exp(2qR(D))-1\) (when \(q=0\), use the background). Choose a stricter risk \(D'<D\), above \(D_{\min}\); continuity of \(R\) on the interior permits \(qR(D')<\frac12\log(1+P_*)\). Choose \(q'\ge q\) (equal to one if \(q=1\)), as close as needed, and fixed large block with \(l=\lceil q'm\rceil\le m\) protected coordinates (adjust if \(q'=1\)). The iid bounded-distortion source code on these \(l\) coordinates exists at rates strictly above \(R(D')\): draw independent reproduction words from a test-channel marginal. As in the source random coding theorem, the typical joint event under the test-channel law has high probability, and on it the information density is bounded by \(l(I+\varepsilon)\). Hence its probability under the independent marginal is at least a constant times \(e^{-l(I+\varepsilon)}\) for typical source words. Exponentially many candidates yield vanishing failure below the chosen rate slack. A deterministic realization achieves average expected distortion \(D'+o(1)\). This uses a standard induced one-letter distortion, not an operational claim for arbitrary predictive distortions \cite{prd}.
+
+Use a uniform host quantile seed \(S\in\{0,\ldots,l-1\}\) to cyclically permute the protected task coordinates and transmit the seed as part of the channel message (\(\log l/m\to0\)); undo the permutation on decoding. Because the source is iid and independent of the seed, every protected coordinate attains the same expected distortion equal to the average source-code distortion in the ideal channel. Give enough slack for the maximal channel error and the \(o(1)\) TV perturbation after whitening and injection. Rate per entire block is \((l/m)R_s+\log l/m\), strictly below torus capacity. All protected decisions coexist on the same \(W\). For leftover scalar coordinates one can protect all of them at finite \(O(\sigma^2)\) price: encode a Bayes action on an equally spaced circle with sufficiently large circumference and use \(\gamma=1\), nearest-message decoding, and whitening; the bounded correction gives the price bound for all four heads (use the affine head when necessary). Its error is arbitrarily small, with strict slack because \(D>D_{\min}\). Thus the entire width has at least \(\lceil qd\rceil\) protected coordinates, at bounded remainder cost. Choosing block then small noise then width, and letting \(P_*\downarrow \exp(2qR(D))-1\), proves \eqref{eq:decision}. The same argument applies to a finite tuple of simultaneous bounded decisions with a jointly feasible interior rate--distortion function; use joint actions and mix a nearly optimal test channel with a strictly feasible one to obtain slack. \qed
+
+\section{Universal loss-facing information deficit and complexity barriers}
+\begin{corollary}[Every near-optimum fails a positive fraction of tasks]
+\label{cor:failure}
+Along every \(o(\sigma^2)\)-near-optimal sequence (relative to the true optimum in \eqref{eq:floor}), for any fixed \(D<D_0\) in the strict interior, the fraction of tasks with attainable risk at most \(D\) tends to zero. More generally the averaged gain over the best constant decision is bounded by
+\[
+ D_0-\frac1d\sum_{j=1}^d \inf_{h_j}\E\ell(B_j,h_j(W))
+ \le \sqrt{\frac{I(B^d;W)}{2d}} .
+\]
+\end{corollary}
+\begin{proof}
+The first claim follows from the rate lower bound \(qR(D)\) in the converse of Corollary~\ref{cor:decision} and the vanishing information rate in Theorem~\ref{thm:capacity}. For the second, compare the joint law of \((B_j,h_j(W))\) to the product of its marginals. The product decision's loss is at least \(D_0\); the difference in a \([0,1]\)-valued expectation is at most total variation, bounded by \(\sqrt{I(B_j;W)/2}\) by Pinsker and data processing. Average and apply Cauchy--Schwarz and independence. Since the bound holds for every set of heads, take the best decisions. No claim of pointwise loss for every task is made: a vanishing fraction can still be protected.
+\end{proof}
+
+\begin{corollary}[Frequency lower bound for all capacity-near-optimal codes]
+\label{cor:frequency}
+If the price is \(O(\sigma^2)\) above \(b_\sigma\), and the information rate has positive limit inferior \(R>0\), then for every integer cutoff \(m(\sigma)\) satisfying \(m\sigma^2\log(1/\sigma)\to0\),
+\[
+ \liminf_{\sigma\downarrow0}\frac{\norm{H_{m(\sigma)} F}_F^2}{d\sigma^2}
+ \ge e^{2R}-1.
+\]
+In particular a family of functions with uniformly bounded degree in the Gaussian host cannot attain a fixed positive information rate at \(O(\sigma^2)\) training price. Even a degree budget \(m(\sigma)=o(1/[\sigma^2\log(1/\sigma)])\) is insufficient. This is a Hermite (not syntactic neural-layer) frequency assertion.
+\end{corollary}
+\begin{proof}
+Apply Lemma~\ref{lem:infocap} to the full output space \(g=d\) and the indicated growing degree cutoff, which retains the \(o(1)\) bound. Rearrange. For a code of host polynomial degree at most that cutoff the high-degree projection vanishes, contradiction.
+\end{proof}
+The statement makes explicit that the microscopic communications in the achievability theorem exploit very high background frequencies. It does not imply a corresponding lower bound on parameter count of every ReLU architecture; such a bound would require an approximation theorem relating parameter resources to these Gaussian spectral tails.
+
+\section{A sharp architectural rigidity boundary}
+\label{sec:rigidity}
+Now specialize the task source to a standard Gaussian \(B^d\), still independent of \(A\), and each context to a scalar positive Gaussian task persistence \(0<\beta_e<a_e\). Assume \(f:\R^{2d}\to\R^d\) is globally nonexpansive, that is, 1-Lipschitz in Euclidean norm, and exactly centered and whitened.
+
+\begin{theorem}[Whitened nonexpansive networks are linear]
+\label{thm:linear}
+Every such encoder is equal almost everywhere to a linear orthonormal-row map
+\[
+ f(A,B)=U A+V B,\qquad UU^\top+VV^\top=I_d.
+\]
+A strictly contractive encoder with Lipschitz constant below one cannot be exactly whitened at all. The statement is independent of network depth, number of hidden units, or activation choice.
+\end{theorem}
+\begin{proof}
+By Rademacher each scalar coordinate \(F_i\) is differentiable almost everywhere with weak gradient norm at most one. Gaussian Poincaré gives \(1=\operatorname{Var}(F_i)\le\E\norm{\nabla F_i}^2\le1\). In the Gaussian Hermite decomposition of a centered function, the variance is the sum of squared coefficients and the gradient energy is the sum of their squared coefficients times degree. Equality forces all coefficients above degree one to vanish. Thus each coordinate is affine, with zero intercept by centering, and whitening yields the row relation. If Lipschitz constant is strictly less than one the two variance bounds contradict each other. This rigidity is a classical Poincaré equality consequence; its exact JEPA decision-price consequence is below.
+\end{proof}
+
+Fix an evaluation Gaussian future-sign task of each \(B_j\) with correlation \(0<\beta_{\rm t}<1\) (it need not equal any training \(\beta_e\)). Require accuracy at least \(1/2+\tau\), all \(d\) tasks, \(0<\tau<\arcsin(\beta_{\rm t})/\pi\). Put
+\[
+ s_\sigma=(1+\sigma^2)\sin^2(\pi\tau)/\beta_{\rm t}^2.
+\]
+The task decoder is unrestricted. In this rigid class all train-time conditional means are affine because the representations are jointly Gaussian, so head flexibility does not help.
+
+\begin{theorem}[Exact finite-width decision boundary under nonexpansion]
+\label{thm:rigidprice}
+If \(s_\sigma>1\), no nonexpansive exactly whitened encoder can satisfy the tasks. If \(s_\sigma\le1\), define
+\[
+ A_\sigma=\sum_e\frac{2w_e a_e(a_e-\beta_e)}{(1+\sigma^2)^{\nu_e}},
+ \qquad B_\sigma=\sum_e\frac{w_e(a_e-\beta_e)^2}{(1+\sigma^2)^{\nu_e}},
+\]
+and \(l=\lfloor d s_\sigma\rfloor,\ t=d s_\sigma-l\). The least possible excess over \(b_\sigma\), attained in this class, equals
+\begin{equation}
+ \frac{l(A_\sigma-B_\sigma)+A_\sigma t-B_\sigma t^2}{d}.
+ \label{eq:rigid}
+\end{equation}
+With simultaneously increasing width and vanishing noise, it tends to the strictly positive constant
+\[
+ \frac{\sin^2(\pi\tau)}{\beta_{\rm t}^2}
+ \sum_e w_e(a_e^2-\beta_e^2).
+\]
+In contrast, removing nonexpansion permits the \(O(\sigma^2)\) price of Corollary~\ref{cor:decision}. For a fraction \(q\) of tasks, the same finite formula holds with \(d s_\sigma\) replaced by \(\lceil qd\rceil s_\sigma\) (unless no tasks are required).
+\end{theorem}
+\begin{proof}
+For \(f=UA+VB\), let \(S=V^\top V\), with eigenvalues \(t_i\in[0,1]\). The optimal Gaussian sign accuracy of task \(j\) is
+\[
+ 1/2+\pi^{-1}\arcsin\!\big(\beta_{\rm t}\sqrt{S_{jj}/(1+\sigma^2)}\big).
+\]
+Indeed the conditional mean of its future Gaussian coordinate given \(W\) has variance \(\beta_{\rm t}^2 S_{jj}/(1+\sigma^2)\); the sign of that mean is Bayes optimal, and sign agreement of centered correlated Gaussians follows from the angle between their direction vectors in a two-dimensional isotropic normal. Thus every protected coordinate requires \(S_{jj}\ge s_\sigma\). The prediction cross-covariance in context \(e\) is \(C_e=a_e I-(a_e-\beta_e)VV^\top\). In noisy training, the best predictor risk uses covariance \(I+\sigma^2 I\); in clean training use \(I\). So the total excess is exactly \(\sum_i(A_\sigma t_i-B_\sigma t_i^2)/d\). The function is strictly increasing on \([0,1]\) since \(A_\sigma-2B_\sigma=\sum_e 2w_e\beta_e(a_e-\beta_e)/(1+\sigma^2)^{\nu_e}>0\), and strictly concave.
+
+All protected diagonals impose \(\sum_i t_i\ge k s_\sigma\), \(k=d\) or \(\lceil qd\rceil\). Among eigenvalues in \([0,1]\) with this mass, the minimum of the concave increasing objective occurs at the least allowed mass distributed as \(l\) ones, one fractional \(t\) if nonzero, and zeros. Pairwise transfer of mass between two interior values proves this directly until at most one is interior. It is attainable with constant diagonal \(s_\sigma\) in the protected \(k\)-dimensional subspace and zero in its complement: the stated eigenvalue vector majorizes the constant diagonal, hence by the real Schur--Horn theorem a real symmetric positive semidefinite contraction with these eigenvalues and diagonal exists. Alternatively, rotate diagonal entries on opposite sides of the target constant, fix one by the intermediate value theorem and induct; trace maintains the mean on the remaining subspace. Given this \(S=V^\top V\), take any square root \(V\), choose \(U=(I-VV^\top)^{1/2}\), and then \(UU^\top+VV^\top=I\), so the linear map is nonexpansive and exactly white. Substitution proves the finite formula, and boundedness of the fractional remainder and dominated convergence over the context weights yields the limit.
+\end{proof}
+
+\begin{proposition}[Approaching the nonexpansive class]
+In the full Gaussian-input model, if the global Lipschitz bound is \(L_\sigma\ge1\) and the code stays in an \(O(\sigma^2)\) price band, then
+\[
+ \frac{I(B^d;W)}d\le
+ O(\sigma^2[1+\log(1+\sigma^{-2})])
+ +\tfrac12(L_\sigma^2-1)\log(1+\sigma^{-2}).
+\]
+Consequently \(L_\sigma^2-1=o(1/\log(1/\sigma))\) rules out any fixed positive information rate at that price. This is a necessary regularity condition, not a sharp characterization for each \(L_\sigma>1\).
+\end{proposition}
+\begin{proof}
+In the full polar alignment \(f=P_0X+r\) with \(X=OA\), \(u=f-X\) satisfies \(\E\norm u^2\le2E_1\). Since the full Jacobian has operator norm at most \(L_\sigma\), its squared Frobenius norm is at most \(dL_\sigma^2\) pointwise. Gaussian integration by parts yields \(\E\tr(\nabla_X f)=\tr P_0\); hence
+\[
+ \E\norm{\nabla_X(f-X)}_F^2
+ \le d(L_\sigma^2+1)-2\tr P_0
+ \le d(L_\sigma^2-1)+2E_1.
+\]
+The last step uses \(\sum_i(1-s_i)\le\sum_i(1-s_i^2)=E_1\). Apply Lemma~\ref{lem:entropy} directly to \(X+u+\sigma G=W\), with \(V=B^d\), and \(E_1/d=O(\sigma^2)\) from the structural gap of one fixed context. Divide by \(d\).
+\end{proof}
+The exact nonexpansion threshold cannot be inferred merely from the parameter count. In fact exact whitening and depth do not save a truly 1-Lipschitz encoder from linearity on Gaussian input; relaxed whitening, non-Gaussian input, batch-normalized and nonexpansive-breaking architectures are different cases.
+
+\section{Scientific interpretation and limitations}
+The theorem gives a quantitative architectural dichotomy in this model: the endogenous JEPA risk has a sharply bounded information capacity around its optimum; more horizons and action contexts only reweight the capacity price; unrestricted clean training heads can exploit microscopic information that a noisy predictor cannot; strict nonexpansion plus whitening forces linearity and a positive loss barrier independent of noise. The capacity theorem is substantially broader than the one-context OP2 assertion, but it assumes independent replicated task states and Gaussian background plus strict spectral preference in each context. It does not cover arbitrary sensory world dynamics, interactive exploration, EMA optimization, minibatch-dependent encoders, learned finite-precision quantizers, or non-whitened losses. It does not imply that JEPA has no utility in actual architectures; nor does it characterize all high-loss encoders as useful. More detailed bounds or constructive learning algorithms in those classes are a further research problem.
+
+Our numerical verifier checks 1,800 nonnormal singular-space inequalities and 1,800 associated common-space bounds (including 447 noncommuting sample ensembles), 500 exact Gaussian conditional-noisy channel entropy/MMSE comparisons, and 350 finite-width linear-price attainability examples (maximum diagonal error below $10^{-14}$). It also plots representative multi-context capacity curves. These verify selected mathematical components, not the quantified general theorem. The analytic achievability draws on the classical existence of quantization-good lattices and explicit finite-block coding; no large neural-model training or machine-checked proof is claimed. Priority over unrelated work and correctness of all analytic steps require independent review.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.95\linewidth]{capacity_checks.pdf}
+\caption{Examples of the capacity frontier and the positive regular-architecture price barrier, computed from the exact formulas. These are theoretical curves, not learned-network measurements.}
+\end{figure}
+
+\begin{thebibliography}{99}
+\bibitem{chen0} T. Chen. Why JEPA and LeJEPA Can Fail at Every Global Optimum. \url{https://arxiv.org/abs/2612.26987}.
+\bibitem{chen1} T. Chen. What Does a Predictive Objective Select? Learning by Prediction, Paper I. \url{https://github.com/jsmy-CTH/predictive-representations}.
+\bibitem{op2} T. Chen. Public conjecture OP2, Open172.JointPrice. \url{https://github.com/jsmy-CTH/predictive-representations/blob/main/questions/SPEC.md}.
+\bibitem{phase5} JEPA Foundations, fifth-stage draft. The Price of Decision Information in Joint-Embedding Predictive Architectures, 26 Dec. 2026. Companion manuscript and reproducibility package.
+\bibitem{ib} N. Tishby, F. Pereira and W. Bialek. The information bottleneck method. \url{https://arxiv.org/abs/physics/0004057}.
+\bibitem{prd} S. Marzen and J. Crutchfield. Predictive Rate-Distortion for Infinite-Order Markov Processes. J. Stat. Phys. 163, 1312--1338 (2016). \url{https://arxiv.org/abs/1412.2859}. See subsequent correction on operational interpretation.
+\bibitem{psr} M. Littman, R. Sutton and S. Singh. Predictive Representations of State. NeurIPS 2001.
+\bibitem{bisim} N. Ferns, P. Panangaden and D. Precup. Metrics for Finite Markov Decision Processes. \url{https://arxiv.org/abs/1207.4114}.
+\bibitem{value} C. Grimm et al. The Value Equivalence Principle for Model-Based Reinforcement Learning. NeurIPS 2020.
+\bibitem{kang} M. Kang, Y. Oh, S. Kim and J. Lee. Anisotropic Representations Improve Planning in JEPA World Models. \url{https://arxiv.org/abs/2609.37441}.
+\bibitem{stateest} A. Sutivong, M. Chiang, T. Cover and Y.-H. Kim. Channel capacity and state estimation for state-dependent Gaussian channels. IEEE Trans. Inf. Theory 51, 1486--1495 (2005).
+\bibitem{stateamp} Y.-H. Kim, A. Sutivong and T. Cover. State Amplification. \url{https://arxiv.org/abs/cs/0703005}.
+\bibitem{stein} M. Ledoux, I. Nourdin and G. Peccati. Stein's method, logarithmic Sobolev and transport inequalities. \url{https://arxiv.org/abs/1403.5855}.
+\bibitem{erez} U. Erez and R. Zamir. Achieving \(\frac12\log(1+\mathrm{SNR})\) on the AWGN channel with lattice encoding and decoding. IEEE Trans. Inf. Theory 50, 2293--2314 (2004).
+\bibitem{goodlattice} U. Erez, S. Litsyn and R. Zamir. Lattices which are good for (almost) everything. IEEE Trans. Inf. Theory 51, 3401--3416 (2005).
+\end{thebibliography}
+\end{document}

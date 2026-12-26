@@ -1,0 +1,9 @@
+Gaussian sign rate: 30 dual vs direct / two-quadrature checks; maximum rate discrepancy 1.1383449738389118e-11
+fair-bit rate-distortion specialization: 7 checks
+Gaussian entropy lemma: exact Gaussian KL cases 360 max ratio to stated bound 0.9995294562007998
+finite Hermite-style compression inequality checks: 750
+host-side modulo identity checks: 15000 samples
+scalar Fourier feasible code: 13 noise values; smallest sigma row [0.01, 6.82120921436073, 3.411513859275054, 0.04555785994050951, 5.3304904051172715, 0.0, 0.0]
+scalar displacement limits affine / full-state: 6.826666666666668 3.413333333333334
+For a fair-bit Hamming risk 0.05, optimal joint affine coefficient: 2.1622452669691463
+All checks passed.
