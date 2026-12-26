@@ -1,0 +1,5 @@
+nonnormal multi-context compression checks 1800 common-space bounds 1800 noncommuting sample ensembles 447 max violation 0.0
+matched-noise Gaussian conditional entropy/MMSE checks 500 minimum converse slack 7.129480358243883e-06
+finite-width nonexpansive price attainability checks 350 max diagonal error 9.769962616701378e-15
+example Gamma 0.6100000000000001 noise floor coefficient 0.10250000000000001 rate at tau=.1 0.09091546101038378
+All checks passed.
