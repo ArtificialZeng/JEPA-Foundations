@@ -1,21 +1,24 @@
 # JEPA 数学基础
 
-面向联合嵌入预测架构（JEPA）与预测世界模型的理论研究，重点探讨可辨识性、坐标歧义及恢复条件。
+面向联合嵌入预测架构（JEPA）与预测世界模型的理论研究：可辨识性、坐标歧义、最优解结构、决策充分性及实际训练目标的数学能力边界。
 
 [English](README.md)
 
 > **研究状态：** AI 辅助研究初稿；在明确假设下给出解析证明与可复现的合成数值核验。尚未经过独立同行评审，优先权仍待全面核验，不主张证明所有 JEPA 架构可行或不可行。
 
-| 研究 | 论文与复现资料 |
-| --- | --- |
-| **联合嵌入预测世界模型的可辨识性与无限坐标歧义** | [PDF](studies/JEPAPhase/manuscript.pdf) · [LaTeX](studies/JEPAPhase/manuscript.tex) · [复现说明](studies/JEPAPhase/README.md) · [初步优先权审计](studies/JEPAPhase/novelty_audit.md) |
-| **预测世界模型的紧性边界** | [PDF](studies/JEPAPhase2/extension.pdf) · [LaTeX](studies/JEPAPhase2/extension.tex) · [复现说明](studies/JEPAPhase2/README.md) · [第二轮审查](studies/JEPAPhase2/review_audit.md) |
+## 研究论文
 
-## 主要结果
+| 研究 | 论文与相关资料 | 主要研究问题及结论 | 暂定级别 |
+| --- | --- | --- | --- |
+| **I. 联合嵌入预测世界模型的可辨识性与无限坐标歧义** | [PDF](studies/JEPAPhase/manuscript.pdf) · [LaTeX](studies/JEPAPhase/manuscript.tex) · [复现说明](studies/JEPAPhase/README.md) · [初步优先权审计](studies/JEPAPhase/novelty_audit.md) | 线性编码器何时全局最优？预测能否确定物理坐标？在特定高斯持续性模型中给出精确条件，并构造无限多个具有相同观测律、两两线性正交的高斯坐标系。 | **B+** |
+| **II. 预测世界模型的紧性边界** | [PDF](studies/JEPAPhase2/extension.pdf) · [LaTeX](studies/JEPAPhase2/extension.tex) · [复现说明](studies/JEPAPhase2/README.md) · [第二轮审查](studies/JEPAPhase2/review_audit.md) | 何时存在统一有限维线性读出字典？给出本质谱与紧性边界、跨动作恢复证书、光滑坐标歧义及特定规范类的精确 minimax 锚点风险。 | **B+** |
+| **III. 联合嵌入预测架构的数学能力边界** | [PDF](studies/JEPALimitsV3/manuscript.pdf) · [LaTeX](studies/JEPALimitsV3/manuscript.tex) · [复现说明](studies/JEPALimitsV3/README.md) · [创新性审计](studies/JEPALimitsV3/novelty_audit.md) · [证明审计](studies/JEPALimitsV3/proof_audit.md) · [中文研究结论](studies/JEPALimitsV3/研究结论.md) | 学习目标 JEPA 能否保证任务及决策充分性？在限定模型下刻画最优分区、真实碰撞与近碰撞的尖锐阈值、全部近最优解的决策校准、有限群预测头容量及噪声控制边界。 | **A− / A 候选** |
+| **IV. 联合嵌入预测架构的数学能力边界 IV：批次耦合** | [PDF](studies/JEPABatchBoundary/manuscript.pdf) · [LaTeX](studies/JEPABatchBoundary/manuscript.tex) · [复现说明](studies/JEPABatchBoundary/README.md) · [创新性审计](studies/JEPABatchBoundary/novelty_audit.md) · [证明审计](studies/JEPABatchBoundary/proof_audit.md) · [中文研究结论](studies/JEPABatchBoundary/研究结论.md) | 训练投影层依赖整批样本时，JEPA 目标发生什么根本变化？有限代码本的全部最优解与决策判据、逐样本和批次耦合 Gaussian 正则极限分离、双 BN 架构的秩编码构造及独立伴随批次诊断。 | **A− / A 候选** |
 
-- 在特定的高斯随机持续性模型中，精确刻画线性编码器成为总体全局最优解的充要条件。
-- 构造控制重置模型下无限多个具有相同观测律、两两线性正交的高斯坐标系。
-- 给出白化预测框架的统一有限维线性读出空间的本质谱边界，以及紧算子的容量界限。
-- 在校准条件均值矩阵和紧算子假设下给出跨动作的共同字典恢复证书；同时构造光滑动作依赖模型的精确坐标歧义，并证明特定平面规范类下有限监督锚点的 minimax 重建误差公式。
+**级别约定：** 暂定级别是内部学术评估，并非同行评审结果、发表级别或已实现的历史影响力。B+ 表示有价值但适用范围较窄、创新性尚待进一步核验的理论贡献；A− / A 候选表示有较广基础性问题与实质解析证明支撑、仍需独立证明审查、完整优先权核查及经验验证的候选成果。四项均未被认定为 S 级历史性突破。
 
-两项研究均附带 Python 代码、CSV 输出、核验日志、图表与 SHA-256 校验清单，无需外部数据或 GPU。复现数值检验并不等于形式化机器证明。最接近的近期投稿的完整正文仍需比较，研究成果尚需独立审稿与真实任务验证。
+## 复现及后续问题
+
+四项研究均附带 Python 代码、CSV 输出、核验日志、图表与 SHA-256 校验清单，无需外部数据或 GPU。在对应研究目录下先运行 `sha256sum -c SHA256SUMS`，再依照各研究 README 运行核验脚本。数值检验及部分精确有理数证书并不等于通用定理的机器形式化证明。
+
+第三、第四稿明确区分与 Chen 等已有工作的重合和候选增量。后续需要独立审稿、完整优先权核查及真实固定容量神经网络验证。第四稿针对训练投影层的明确模型，不等同于证明官方 LeJEPA 冻结骨干网络失效。

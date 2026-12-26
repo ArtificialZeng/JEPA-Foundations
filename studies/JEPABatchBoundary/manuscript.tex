@@ -1,0 +1,285 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,hyperref,microtype}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\title{The Mathematical Limits of Joint-Embedding Predictive Architectures IV\\[4pt]\large The batch-coupling boundary: exact finite-precision optima and the failure of marginal Gaussian certification}
+\author{Research manuscript draft for independent review}
+\date{26 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A training-time representation in a batch-normalized JEPA need not be a function of one observation. We characterize the entire optimizer set in a finite-alphabet, finite-precision model with pooled, permutation-equivariant multi-view encoders, and prove exact expressivity of a sufficiently wide one-BatchNorm projector on that model, including its exceptional homogeneous batches. A width-growing two-BN projector with the same layer topology as the official implementation approaches the rank-codebook optima. Separately computed batch encoders obey a different boundary: a common-factor occupancy formula describes all aligned optima, with an explicit alignment-weight condition under which it is also the global solution. In a world with an atomless common key, rankings assign any prescribed empirical codebook to each batch and achieve the information-free empirical regularization infimum with zero alignment error. For Gaussian characteristic-function regularization, even optimizing over every pointwise measurable encoder leaves a positive order-$1/B$ risk floor, whereas batch-coupled encoders can achieve $o(1/B)$ in every fixed dimension; the factor $B$ in the actual statistic turns this into a nonvanishing versus vanishing gap. A two-code example has exact finite-$B$ formulas and a sharp collapse threshold under independent views. A finite shuffled dataset yields an exact two-BN global-optimum construction whose training projection has chance task accuracy, even though its raw common key determines the label. An independent-companion alignment test detects batch dependence by an exact conditional-variance identity, but is not a general task-sufficiency repair. These results concern fully specified mathematical classes, not typical optimization outcomes or the frozen inference backbone of a trained vision model.
+\end{abstract}
+
+\section{Scope: why pointwise proofs do not settle the training objective}
+In the third manuscript we studied pointwise encoders and learned prediction heads. Here we address a different, narrower but implementation-relevant boundary: pure view alignment plus the empirical Gaussian matching penalty. The official minimal LeJEPA implementation \cite{lejepa,code} flattens sample and view axes before a BatchNorm projector and then computes a characteristic-function statistic per view. This is not automatically equivalent to evaluating a pointwise map on i.i.d. samples. Chen \cite{chen} explicitly notes this distinction and calculates a normalized atom for a binary example. That observation and the pointwise expected-penalty identity are prior art. Our candidate contribution is the optimizer characterization and attainable gap for batch-dependent maps, not the discovery that BatchNorm couples samples. The known cross-sample shortcuts in MoCo and BYOL \cite{moco,byol} and the bias of plug-in Gaussian statistics \cite{sg} likewise predate this work.
+
+Let $B\ge 2$ paired examples $(X_i,Y_i)_{i=1}^B$ be i.i.d., and let $Z_i,W_i\in\R^d$ be their two representations. Let $\nu$ be a nonzero finite positive frequency measure on $\R^d$, with $M=\nu(\R^d)$, and $\tau(t)=e^{-\norm{t}^2/2}$. Define
+\begin{align}
+ R_B(z)&=\int\left|B^{-1}\sum_{i=1}^B e^{\mathrm i t^\top z_i}-\tau(t)\right|^2\,d\nu(t),\\
+ L&=\E\,B^{-1}\sum_i\norm{Z_i-W_i}^2,\qquad
+ J=\alpha L+\lambda\E\,[R_B(Z)+R_B(W)]/2.
+ \label{eq:J}
+\end{align}
+Here $\alpha,\lambda>0$. We analyze the unscaled $R_B$; if the reported statistic uses $B R_B$, replace $\lambda$ by $B\lambda$. Random directions and fixed quadrature points can be absorbed in $\nu$ by expectation. For two global views the published centroid alignment is exactly a positive multiple of $L$. If all views give identical codes on each example the multi-view alignment is zero as well.
+
+Three distinct classes must not be conflated: (a) pointwise $Z_i=f(X_i)$; (b) separately batched $Z=F(X^B),W=G(Y^B)$, each equivariant to permutations of its own batch; (c) pooled $F$ receiving all $2B$ entries and equivariant under their arbitrary permutation, with no view or sample IDs provided to the map. Class (c) includes a pointwise backbone followed by a projector consisting of common affine maps, training-mode BN and pointwise nonlinearities over the flattened entries. It excludes architectural operations that explicitly use pairing indices. The next theorem is for (c), while Section~\ref{sec:split} is for (b).
+
+\section{An exact optimizer theorem for pooled finite-precision training}
+Let observations take values in a finite alphabet $S$ (identical numerical observations are the same symbol), and restrict outputs to a nonempty finite codebook $A\subset\R^d$. For a realized pooled multiset let $T=(T_x:x\in S)$ count all $2B$ occurrences. Write $n_{xy}$ for the number of ordered pairs $(x,y)$, and $n_x^X,n_x^Y$ for view-specific counts. For any assignment $a=(a_x:x\in\operatorname{supp}T)\in A^{\operatorname{supp}T}$ put
+\begin{align}
+ C_T(a)={}&\frac\alpha B\sum_{x,y}\E[n_{xy}\mid T]\norm{a_x-a_y}^2\\
+ &+\frac\lambda2\E\!\left[\norm{\sum_x\frac{n_x^X}{B}\psi(a_x)-\tau}_{\mathcal H}^2+
+ \norm{\sum_x\frac{n_x^Y}{B}\psi(a_x)-\tau}_{\mathcal H}^2\mid T\right],
+ \label{eq:cond}
+\end{align}
+where $\psi(a)(t)=e^{\mathrm i t^\top a}$ and $\mathcal H=L^2(\nu;\mathbb C)$. Expectations range over the actual pair law conditioned on the pooled counts.
+\begin{theorem}[All pooled optima]
+\label{thm:pooled}
+In class (c) with codebook $A$,
+\[
+ J_*=\sum_{T:\PP(T)>0}\PP(T)\min_{a\in A^{\operatorname{supp}T}} C_T(a).
+\]
+Every global minimizer, and only such a minimizer, chooses one minimizing $a$ for each positive-probability type $T$. For the zero-alignment frontier, define a graph on $\operatorname{supp}T$: join $x,y$ whenever $\E[n_{xy}+n_{yx}\mid T]>0$. The exact minimum of the regularizer subject to $L=0$ is obtained by the same typewise formula with the alignment coefficient set to zero and with assignments restricted to be constant on every graph component.
+\end{theorem}
+\begin{proof}
+A permutation fixing a pooled input array can exchange any two identical entries. Equivariance forces their outputs equal. For two arrays with the same counts, an entry permutation maps one to the other, so the common value for symbol $x$ depends only on $(x,T)$. Conversely every such lookup table defines an equivariant map, by assigning the prescribed code to each entry. There are finitely many types and assignments; conditioning the objective yields \eqref{eq:cond}, with independent choices across types. All type weights are positive, so each choice must minimize its term. Since the alignment summands are nonnegative, zero alignment is equivalent to equality on the edges of the indicated graph, hence on its components. The same proof applies to any number of views with a prescribed nonnegative alignment graph; the general centroid cost may also be left as its exact conditional expectation.
+\end{proof}
+
+\paragraph{Decision sufficiency, not just minimum loss.}
+Take a uniformly selected pooled entry, whose state is $x$, and expose only its code $a_x(T)$ at readout, not the batch composition. Let its task be $g(x)$. If $x$ is not sufficient for the task this model cannot create unobserved task information; below the task is a deterministic function of $x$. For classification, let $\mathcal M_T=\argmin C_T$. The joint law of $(g,z)$ for a selection $(a^T)_T$ is
+\[
+ P_{g,z}=\sum_T\PP(T)\sum_{x:g(x)=g}\frac{T_x}{2B}\,1\{a_x^T=z\}.
+ \label{eq:law}
+\]
+Bayes accuracy is $\sum_{z\in A}\max_g P_{g,z}$. Its minimum and maximum over these finite independent choices are exact, attainable sharp bounds over all global optima.
+\begin{corollary}[Necessary and sufficient all-optima decision test]
+Every pooled optimizer preserves the task exactly if and only if both tests below hold:
+\begin{enumerate}
+\item for each $T$ no $a\in\mathcal M_T$ merges two task-distinct observed symbols;
+\item for any distinct positive-probability types $T,T'$, no $a\in\mathcal M_T$, $a'\in\mathcal M_{T'}$ assign the same code to task-distinct observed symbols.
+\end{enumerate}
+For finite-action decision-making with statewise optimal sets $D(x)\ne\varnothing$, replace label equality by the following condition: for every selection of minimizing assignments and every code $z$, the intersection of $D(x)$ over all occurrences $(T,x)$ mapped to $z$ is nonempty (empty collections have intersection equal to the full action set). This is necessary and sufficient for zero attainable regret at every optimizer.
+\end{corollary}
+\begin{proof}
+All occurrences considered have strictly positive probability. If two task-distinct occurrences share a code, every classifier errs with positive probability, and either typewise collision can be realized by extending the indicated assignment(s) arbitrarily to the other types. Conversely a label is a well-defined function of every occupied code when both tests hold. The accuracy formula is the success probability of the best label per code. For optimal actions, any decoder with zero regret must choose an action simultaneously optimal for every positive-probability occurrence at that code. Conversely choosing one from each nonempty intersection attains zero regret. Randomization cannot circumvent an empty intersection because each suboptimal choice incurs positive conditional regret somewhere. This is a finite decision test, not a new bisimulation or predictive-state theorem \cite{psr,bisim}.
+\end{proof}
+
+\section{Exact expressivity of a pooled one-BN projector}
+The large equivariant class above need not equal a neural architecture. There is, however, an exact finite-support realization with a single standard BN layer. Assume the pre-BN backbone may output one-hot indicators of $S$. Use the usual empirical mean and biased variance, a positive denominator offset $\epsilon$, common affine parameters, and shared pointwise networks; allow sufficient width. A deterministic output quantizer can restrict codes to $A$.
+\begin{theorem}[One-BN lookup theorem]
+\label{thm:bn}
+A projector formed by a pointwise affine map, pooled training BN over $2B$ entries, ReLU, and a sufficiently expressive pointwise ReLU decoder can realize every pooled finite-type lookup table except for the following unavoidable constraint: all homogeneous pooled types (all $2B$ entries equal) must return the same code. Conversely every deterministic pointwise network with at least one such BN and no pre-BN bypass obeys that constraint. Consequently Theorem~\ref{thm:pooled} remains exact for the one-BN class if homogeneous types are optimized jointly with a single tied code, and nonhomogeneous choices remain independent.
+\end{theorem}
+\begin{proof}
+For each symbol $s$ use the features $h_s=1\{x=s\}$ and $-h_s$. At frequency $p_s=T_s/(2B)$ their pre-affine normalized outputs are
+\[
+ v_s=\frac{h_s-p_s}{\sqrt{p_s(1-p_s)+\epsilon}},\quad -v_s .
+\]
+The two ReLUs preserve the signed value $v_s$. In any nonhomogeneous batch, all occupied categories have frequency strictly between zero and one. For each entry exactly its own category has a positive sign. For other occupied symbols the sign is negative, and absent symbols have value zero. The positive magnitude $(1-p)/\sqrt{p(1-p)+\epsilon}$ is strictly decreasing in $p\in(0,1)$, while $p/\sqrt{p(1-p)+\epsilon}$ is strictly increasing. For example differentiation gives numerators proportional to $-(1-p)-2\epsilon$ and $p+2\epsilon$, respectively. Thus the BN/ReLU vector uniquely identifies $(x,T)$ whenever $T$ is nonhomogeneous. On a homogeneous input every normalized coordinate is zero, regardless of the observation or earlier pointwise features.
+There are finitely many distinct resulting vectors. A linear functional avoiding their finitely many pairwise equality hyperplanes maps them to distinct scalars; piecewise linear interpolation on those scalars gives any prescribed output, realized by a one-hidden-layer ReLU decoder. No homogeneous vector equals a nonhomogeneous one. The converse follows because the first BN sees a repeated vector on a homogeneous batch, and produces its learned constant offset, independent of the repeated input. Every later deterministic pointwise or BN layer produces the same result from that repeated vector. The finite optimization statement now follows by Theorem~\ref{thm:pooled}.
+\end{proof}
+This is an exact sufficiently wide \emph{one}-BN realization, not a universal approximation theorem for the exact fixed-width two-BN official MLP, arbitrary mixed-precision arithmetic, or SGD. The finite codebook abstraction is distinct from modeling all details of bfloat16. If homogeneous batches have positive probability for task-distinct $x,y$ (e.g. identity views on a finite alphabet), the no-bypass BN projection has irreducible positive training-mode Bayes error: at least $\min\{\PP(T=2B e_x),\PP(T=2B e_y)\}$. This conclusion does not apply to a frozen BN in evaluation mode, nor automatically to a probe on the pre-projector backbone.
+
+\section{A separate common-factor boundary for separately batched encoders}
+\label{sec:split}
+For class (b), assume finite observation alphabets and let $C$ be the connected component of the bipartite support graph of $(X,Y)$. Thus $C$ is computable separately from either observation. For $c$ of positive probability let $\rho_c$ be the conditional maximal correlation of $X,Y$ given $C=c$ (zero if either centered space is trivial); set $\rho=\max_c\rho_c<1$. The strict inequality follows from connectivity: equality in conditional Cauchy--Schwarz would give a nonconstant common function and split a component. Let $N=(N_c)$ denote the multinomial counts of $C^B$.
+\begin{theorem}[Aligned frontier and finite-precision stability]
+\label{thm:split}
+For separately permutation-equivariant maps into a finite codebook $A$ of minimum distinct-code distance $\Delta>0$, define
+\[
+ r_0=\E_N\min_{(a_c)_{N_c>0}}\norm{\sum_c (N_c/B)\psi(a_c)-\tau}_{\mathcal H}^2,
+ \qquad a_c\in A.
+\]
+The $L=0$ minimum regularizer equals $r_0$. All its minimizers are exactly the occupancy-wise minimizing common assignments. Moreover
+\[
+ J\ge\lambda r_0+\left(\alpha-\frac{16\lambda M}{(1-\rho)\Delta^2}\right)L.
+ \label{eq:stab}
+\]
+If the coefficient of $L$ is strictly positive, these and only these zero-alignment minimizers are global optimizers. The bound is sufficient, not claimed sharp for arbitrary finite view laws.
+\end{theorem}
+\begin{proof}
+The support graph of the product view pair conditional on $C^B$ is connected in its bipartite sense. One way to see this is that each conditional operator has unique singular value $1$, on constants, and the singular values of the product operator are products. On its centered subspace the maximal singular value is at most $\rho$. For vector-valued arrays use the normalized squared norm $B^{-1}\sum_i\norm{v_i}^2$ and apply the scalar bound coordinatewise. Let $m_F,m_G$ be the conditional means given $C^B$, and $V_F,V_G$ their expected conditional squared deviations. Then
+\[
+ L\ge\E\norm{m_F-m_G}_B^2+(1-\rho)(V_F+V_G),
+\]
+by the conditional correlation bound and $2uv\le u^2+v^2$. If $L=0$, both maps equal a common function of $C^B$. Equivariance forces identical codes within each component occupancy and dependence only on counts plus the entry's component. Every such common assignment is implementable and minimizes independently by occupancy, proving the first assertion.
+
+For arbitrary maps set $h=(m_F+m_G)/2$. The sum of expected squared distances of $F,G$ to $h$ is $V_F+V_G+\tfrac12\E\norm{m_F-m_G}_B^2\le L/(1-\rho)$. Round each row of $h$ to the nearest code in $A$, with a fixed deterministic tie rule, producing an equivariant common-factor map $h_A$. For each row, $\norm{F_i-h_{A,i}}\le2\norm{F_i-h_i}$ because $F_i\in A$; similarly for $G$. The sum of expected mismatch fractions is therefore at most $4L/((1-\rho)\Delta^2)$. Changing a fraction $q$ of rows changes $R_B$ by at most $8Mq$: the empirical characteristic function changes by at most $2q$ pointwise, and both residual moduli are at most $2$. Consequently the average expected regularizer of $F,G$ is at least $R_B(h_A)$ in expectation minus $16ML/((1-\rho)\Delta^2)$. The common map is aligned and its expected regularizer is at least $r_0$. This gives \eqref{eq:stab}, and when the coefficient is positive equality at the global value requires zero alignment.
+\end{proof}
+For a singleton codebook the result is trivial without $\Delta$. Conditional maximal-correlation tensorization is classical; the conclusion here concerns its consequence for the finite-batch optimization. A discrete component has a positive-probability homogeneous occupancy. In particular if the empirical penalty minimum is strictly below every constant-code penalty, separately batched maps with a finite common factor cannot attain simultaneously zero alignment and the unconstrained empirical minimum. This is exactly where the atomless assumption of the next section matters.
+
+\section{Rank-based optima and the asymptotic gap}
+Assume the two views share a measurable key $U\sim\operatorname{Unif}[0,1]$ almost surely, i.i.d. across examples. This may be a task-bearing quantity or pure nuisance. For a code domain $A$ put $r_B^{\rm emp}=\inf_{z\in A^B}R_B(z)$.
+\begin{theorem}[Empirical codebooks attain the batch-dependent infimum]
+\label{thm:rank}
+In either class (b) or (c), $\inf J=\lambda r_B^{\rm emp}$. If the empirical codebook minimum is attained, the infimum is attained with $L=0$ and exactly that same empirical multiset in every view of every batch. Every global optimizer must have $L=0$ and attain the empirical minimum almost surely in each view. If $U$ is independent of a task label $D$ already known from each raw view, there is such an optimizer whose output (even the whole batch of representations alone) is independent of the label vector. If the empirical minimum is not attained, the same statement holds for arbitrarily near-optimal rank assignments.
+\end{theorem}
+\begin{proof}
+Nonnegative alignment and the empirical lower bound give the lower bound. Choose a minimizing codebook $(a_1,\ldots,a_B)$, or a minimizing sequence. Assign $a_j$ to the observation with the $j$th ordered key of the batch. Keys are distinct almost surely between examples. Both views assign exactly the same code to each paired example and the multiset is the chosen one. This is separately equivariant, and for pooled inputs the two occurrences of each key are identical for this rule; it sorts distinct keys without using pairing indices and assigns the same code to their duplicates. All task-independent-key claims follow by measurability in the keys alone and their independence from the task vector. The nonnegative terms can sum to the lower bound only if each attains its lower bound almost surely.
+\end{proof}
+The last statement is an existence result; it is not an every-optimum chance theorem. If the backbone itself keeps only $U$ in the independent-key example, no downstream probe, including one using frozen BN or the backbone, can recover $D$ better than its prior. This is a possible global solution in the expressively unrestricted class; fixed architecture and training accessibility require separate work.
+
+\begin{theorem}[Sharp separation from the best pointwise Gaussian penalty]
+\label{thm:gap}
+For any nonzero frequency mass away from $t=0$, any fixed $d\ge1$, and $A=\R^d$, let $r_B^{\rm iid}$ be the optimal expected $R_B$ over all i.i.d. pointwise codes. It is bounded below by $c_\nu/B$ for a constant $c_\nu>0$ independent of $B$ and satisfies the exact scaled limit\[
+ \lim_{B\to\infty} B r_B^{\rm iid}=M-\norm{\tau}_{\mathcal H}^2>0.
+\] On the other hand $r_B^{\rm emp}=o(1/B)$ as $B\to\infty$. Thus in the atomless common-key model the $B$-scaled expected penalty has a strictly positive pointwise lower bound but batch-coupled infimum tending to zero, with zero alignment. Its attainable representations can be at chance on the independent task of Theorem~\ref{thm:rank}.
+\end{theorem}
+\begin{proof}
+For i.i.d. codes with law $p$, let $m(t)=\E_p\psi(Z)(t)$. The classical empirical-characteristic-function variance identity gives
+\[
+ \E R_B=\int \left(|m(t)-\tau(t)|^2+B^{-1}(1-|m(t)|^2)\right)d\nu(t).
+ \label{eq:iid}
+\]
+Choose a measurable positive-mass subset $E$ on which $\tau\le r<1$ (possible by the hypothesis). For $t\in E$, either $|m-\tau|\ge(1-r)/2$, yielding a first term at least $(1-r)^2/4$, or $|m|<(1+r)/2$, yielding a variance term at least $[1-((1+r)/2)^2]/B$. Set $c_\nu=\nu(E)\min\{(1-r)^2/4,1-((1+r)/2)^2\}$. The integrand elsewhere is nonnegative. Taking $p=N(0,I_d)$ gives $B r_B^{\rm iid}\le M-\norm{\tau}_{\mathcal H}^2$. Choose encoders within $B^{-2}$ of the infimum. Their $m_B$ satisfy $\norm{m_B-\tau}_{\mathcal H}^2\le M/B+B^{-2}$ by \eqref{eq:iid}, so $\norm{m_B}_{\mathcal H}^2\to\norm{\tau}_{\mathcal H}^2$. Multiplying \eqref{eq:iid} by $B$ and dropping its nonnegative first term proves the matching lower limit.
+
+For the empirical infimum, take a measurable $b:[0,1]\to\R^d$ pushing Lebesgue measure to $N(0,I_d)$, e.g. digit interleaving followed by Gaussian quantiles. Independently sample $U_j$ uniformly within the $j$th interval of the length-$1/B$ partition of $[0,1]$. Let $H(u)=\psi(b(u))\in\mathcal H$. Its mean is $\tau$, and its squared norm is $M$. Stratification eliminates the mean discrepancy exactly. Independence gives expected empirical penalty
+\[
+ B^{-2}\sum_j\Var(H(U_j))=B^{-1}\norm{H-\E[H\mid\mathcal P_B]}_{L^2([0,1];\mathcal H)}^2=o(B^{-1}).
+\]
+Here variance means squared Hilbert distance to the mean and $\mathcal P_B$ is the interval partition. To justify convergence for all $B$, approximate the square-integrable Hilbert-valued $H$ by a continuous Hilbert-valued function in $L^2$ (simple functions and continuous scalar approximations suffice). Interval averages approximate a continuous function uniformly as the mesh tends to zero; conditional expectation is an $L^2$ contraction. There must exist deterministic samples with penalty no greater than the expectation (or arbitrarily close). This proves the claimed upper bound and the separation. No existence of an optimizer on the noncompact domain is assumed.
+\end{proof}
+The pointwise identity itself is not new; the comparison with deterministic empirical codebooks in a feasible aligned neural-batch model is the proposed increment. The little-$o$ bound concerns fixed $d$ and fixed $\nu$, not jointly growing embedding dimension or the number of projection frequencies.
+
+\begin{proposition}[Exact two-code finite-$B$ gap]
+\label{thm:binary}
+For $d=1$, $A=\{-1,1\}$, let
+\[
+ a=\int(\cos t-\tau(t))^2d\nu(t),\qquad b=\int\sin^2t\,d\nu(t)>0.
+\]
+With $q=B^{-1}\sum z_i$, the penalty is $R_B=a+bq^2$. Its empirical minimum is $a+b(B\bmod 2)/B^2$. The best pointwise expected penalty is $a+b/B$, with balanced marginal for $B>1$. Both minima are attained with zero alignment in the common-uniform-key model. Their gap, multiplied by $B$, is $b(1-(B\bmod2)/B)$.
+\end{proposition}
+\begin{proof}
+The empirical characteristic function is $\cos t+\mathrm i q\sin t$. The smallest absolute grid value of $q$ is zero for even $B$ and $1/B$ for odd $B$. For i.i.d. binary codes of mean $\eta$, $\E q^2=1/B+(1-1/B)\eta^2$. The pointwise balanced code is obtained by thresholding the shared uniform key; ranks realize the empirical minimum by Theorem~\ref{thm:rank}.
+\end{proof}
+
+\begin{proposition}[A task deterministic in the common key can be lost exactly]
+\label{thm:prouhet}
+Fix integers $K\ge2$ and $m\ge B$. There is an explicit balanced $K$-class label $g(U)$, recoverable without error from the raw key, such that the rank of the focal example in a batch of size $B$ is independent of $g(U)$. The same label works simultaneously for every batch size $1\le B\le m$. Consequently any rank-codebook optimizer has exact chance $1/K$ for this task when only its focal code is observed.
+\end{proposition}
+\begin{proof}
+Partition $[0,1)$ into $K^m$ equal intervals indexed by $j$. Assign the label $g$ to be the sum of the $m$ base-$K$ digits of $j$, modulo $K$. For every nontrivial $K$th root of unity $\zeta$,
+\[
+ \sum_{j=0}^{K^m-1}\zeta^{g(j)}e^{jt}
+ =\prod_{r=0}^{m-1}\left(\sum_{l=0}^{K-1}\zeta^l e^{lK^r t}\right).
+\]
+Each factor vanishes at $t=0$, so derivatives of orders $0,\ldots,m-1$ vanish. Discrete Fourier inversion implies equal sums of $j^k$ for every label and $k<m$. The integral of $u^k$ on interval $j$ is a polynomial in $j$ of degree $k$, up to a common factor. Thus every label has equal polynomial moments through degree $m-1$. Given $U=u$, the rank distribution is
+\[
+ \PP(R=r\mid u)=\binom{B-1}{r-1}u^{r-1}(1-u)^{B-r},
+\]
+a polynomial of degree $B-1$. Its integrals on each label set are identical. The zeroth moment gives balanced classes, proving independence. The label is deterministic in $U$, and any fixed codebook assignment is a function of its rank.
+\end{proof}
+This construction uses the classical Prouhet equal-power-sum identity. The rank-channel task statement is the specific application; it is not a new equal-sums theorem. It does not imply failure when the reader sees the raw key, the entire paired batch, or multiple independent encodings of the same example.
+
+\section{Neural attainability beyond a black-box sort}
+The rank construction is not merely an order statistic that requires providing pairing indices. The following explicit approximate realizations use training BN and pointwise ReLU nets.
+\begin{proposition}[Rank codebooks are approachable with one pooled BN]
+\label{thm:rankbn}
+For any fixed finite batch size and target codebook $a_1,\ldots,a_B$, in the atomless shared uniform-key world there exists a sequence of pooled one-BN networks, with bounded output and zero alignment identically, whose expected $R_B$ tends to $R_B(a_1,\ldots,a_B)$. Its backbone and projection may ignore an independent task completely. This is a width-growing existence result, not a claim about a fixed published projector.
+\end{proposition}
+\begin{proof}
+Partition the key range into $H$ bins and emit features approximating $1\{u\le j/H\}$ for $1\le j<H$ by continuous piecewise-linear steps with transition neighborhoods of width at most $2\delta$. Except on an event of probability at most $2B H\delta+B(B-1)/(2H)$, no sample lies in any transition region and no two keys share a bin (union bounds). For each indicator the pooled BN sees each key twice; its positive normalized value is $v(p)=(1-p)/\sqrt{p(1-p)+\epsilon}$, where $p$ is the fraction of distinct sample keys below the threshold. On the good event, for the key of rank $r<B$, the largest positive normalized feature is exactly $v(r/B)$; for the maximum rank it is zero after ReLU. These $B$ possible values are distinct. A pointwise max is realized using ReLUs, and a piecewise-linear interpolation, clamped outside the finite range, maps these scalars to the codebook. Its output stays bounded. As both views contain identical key copies and all processing uses only that key and identical pooled stats, alignment is zero even on the bad event. The regularizer is bounded by $4M$, so its expected difference from the desired multiset penalty is at most $4M$ times the bad-event probability. Take $H\to\infty$ and $\delta=o(1/H)$.
+\end{proof}
+If using a finite discrete output codebook one can quantize the final interpolated value with a fixed nearest-code rule without changing the good-event codes or the identical-view property. If codebooks along a sequence are unbounded, each individual approximant is bounded, not uniformly in the sequence. In contrast, the exact finite-alphabet lookup theorem has no approximation or bad-event term.
+
+
+\begin{proposition}[Realization in the two-BN MLP topology]
+\label{thm:twobn}
+The conclusion of Proposition~\ref{thm:rankbn} also holds with the projector topology affine--BN--ReLU--affine--BN--ReLU--affine, as in the minimal LeJEPA projector, allowing the pointwise backbone to emit the threshold features and width to grow. The first hidden width is at most $3(H-1)(B-1)$ and the second at most $2(B-1)$, not counting the backbone. A deterministic output quantizer can again enforce a finite codebook.
+\end{proposition}
+\begin{proof}
+Use the same threshold features and good event as in Proposition~\ref{thm:rankbn}. For each $k=1,\ldots,B-1$, choose a triangular piecewise-linear bump $b_k$ equal to one at $v(k/B)$ and zero at all other possible normalized indicator values on the good event (including zero and all negative values). This is possible because the positive values are distinct; a bump with three knots is a linear combination of three ReLU hinges. For each threshold and $k$, duplicate its input feature three times at the first affine layer, choose unit BN scale and suitable affine offsets, and implement these hinges with the first ReLU. The second affine layer forms
+\[
+ S_{ki}=\sum_{j=1}^{H-1}b_k(v_{ji})=\ell_k\,1\{R_i\le k\},
+\]
+where $v_{ji}$ is the normalized $j$th threshold indicator and $\ell_k$ is the number of grid thresholds between the $k$th and $(k+1)$th ordered keys. On the good event $\ell_k\ge1$ because all keys occupy distinct bins; a threshold with exactly $k$ keys below it contributes to precisely the first $k$ ranks. The second BN sees the fraction $p=k/B$ of rows with positive $S_k$, each value $\ell_k$, and returns a positive number
+\[
+ y_k=\ell_k(1-p)/\sqrt{\ell_k^2 p(1-p)+\epsilon}
+ \ \ge\ c_k=(1-p)/\sqrt{p(1-p)+\epsilon}>0
+\]
+on those rows, and a negative number on the other rows. Two duplicate channels with second BN affine offsets $0,-c_k$ and unit scales followed by ReLU produce a difference divided by $c_k$ equal to the exact indicator $1\{R_i\le k\}$ on the good event. On all inputs that difference lies in $[0,1]$. The final affine layer returns
+\[
+ a_B+\sum_{k=1}^{B-1}(a_k-a_{k+1})1\{R_i\le k\}=a_{R_i}
+\]
+on the good event, and has bounded output everywhere. It uses no explicit sorting or pairing labels. Both views agree on every input because they share the key and all pooled layer statistics. The identical bad-event bound proves convergence. This construction may demand much more width than a fixed reference implementation; it is a topology-level existence assertion.
+\end{proof}
+
+\begin{corollary}[Exact finite-dataset optimum with shuffled batches]
+\label{cor:noreplace}
+Consider $H$ examples with distinct ordered shared keys, sample an unordered batch of $B\le H$ uniformly without replacement, and retain the same key across all views. If the empirical codebook minimum exists, the two-BN topology of Proposition~\ref{thm:twobn} attains the exact joint loss minimum, not only an infimum. Furthermore, for $H=K^m$, $m\ge B$, assign each example its base-$K$ digit-sum label as in Proposition~\ref{thm:prouhet}. The raw key determines the label but rank-codebook projection has Bayes accuracy exactly $1/K$ for a uniformly selected focal entry.
+\end{corollary}
+\begin{proof}
+The pointwise backbone emits exact binary threshold features on the finite keys; since no key is repeated between examples, the good event of Proposition~\ref{thm:twobn} holds on every allowed batch. Its paired-view agreement and empirical optimality are therefore exact (and works with any number of identical shared-key views). Given focal key $j\in\{0,\ldots,H-1\}$, the other $B-1$ keys are sampled uniformly from the remaining $H-1$. Its rank has conditional probability
+\[
+ \PP(R=r\mid j)=\frac{\binom{j}{r-1}\binom{H-1-j}{B-r}}{\binom{H-1}{B-1}} .
+\]
+This is a polynomial in $j$ of degree at most $B-1$ on the finite integer domain (including the usual zero binomial terms), so the equal integer power sums in Proposition~\ref{thm:prouhet} give independence of rank and label. The code at a focal entry is a function of its rank. The proof does not show chance performance for a decoder that sees the backbone, a frozen evaluation-mode projector, or repeated queries with different companions.
+\end{proof}
+The without-replacement corollary reflects the no-duplicate index sampling of a shuffled finite training dataset, not the assertion that real image augmentations expose the required invariant ordered key. It is an exact architecture-topology example, in real arithmetic, without a batch-size limit or a statistical approximation.
+\section{A matched repair and an exact phase boundary}
+The preceding pathology relies on using the same paired companions in the views. Design a diagnostic or training term by encoding the focal observations $X,Y$ with independent companion batches, also independent conditional on the focal observations. Crucially, each encoder must not access the other focal view or its companions. Let $F,G$ designate the focal code random variables.
+\begin{theorem}[Independent-companion identity]
+\label{thm:ind}
+Under this construction, for square-integrable codes,
+\[
+ L_{\rm ind}=\E\norm{F-G}^2
+ =\E\norm{m_F(X)-m_G(Y)}^2
+ +\E\norm{F-m_F(X)}^2+\E\norm{G-m_G(Y)}^2,
+\]
+where $m_F(X)=\E[F\mid X]$ and $m_G(Y)=\E[G\mid Y]$. In particular $L_{\rm ind}=0$ if and only if both focal codes are pointwise functions of their respective observations and those functions align almost surely. If $L_{\rm ind}\le\eta$, the sum of the batch-dependence mean-square errors is at most $\eta$.
+\end{theorem}
+\begin{proof}
+Condition on $(X,Y)$. By independent companions the two deviations from their means are conditionally independent and centered; all crossed terms vanish when expanding the squared norm. The three nonnegative terms give both conclusions. Equivariance lets the same statement apply to each entry, by exchangeability.
+\end{proof}
+This is a distribution-free stability diagnostic for batch dependence, not a guarantee of task preservation. In particular a pointwise nuisance encoder passes it. Replacing BN by pointwise normalization also restricts the class (see also Batch Renormalization \cite{renorm}), and out-of-batch population regularization \cite{oob} addresses another already-studied aspect of minibatch dependence. An unbiased cross-batch estimate of population characteristic-function discrepancy can be obtained by taking a real inner product of independent-batch residuals; even with within-batch coupling its expectation is the squared discrepancy of the marginal mean. That correction alone does not force the downstream map to depend only on the focal input.
+
+\begin{proposition}[Sharp all-optima threshold in the independent-view binary model]
+\label{thm:phase}
+Let $X_i,Y_i$ be independent uniforms, take the same separately equivariant deterministic map in both views and outputs in $\{-1,1\}$. Use $a,b$ from Proposition~\ref{thm:binary}. Then
+\[
+ \min J=2\alpha+\lambda a+
+ \min_{q\in\{-1,-1+2/B,\ldots,1\}}(\lambda b-2\alpha)q^2 .
+\]
+For $\lambda b<2\alpha$, every optimum is the constant code $+1$ or $-1$. For $\lambda b>2\alpha$, every optimum has deterministic batch mean $q$ of least possible absolute value. At equality every deterministic grid-valued batch mean is optimal, and these are all optima. Unrestricted batch-equivariant rank maps attain every deterministic grid mean.
+\end{proposition}
+\begin{proof}
+By exchangeability $\eta=\E Z_i=\E q$, where $q$ is the random batch mean. Independence across views and shared map give $L=2(1-\eta^2)$. The average regularizer is $a+b\E q^2$. Thus
+\[
+ J=2\alpha+\lambda a+(\lambda b-2\alpha)\E q^2+2\alpha\Var(q).
+\]
+For every random grid-valued $q$, the expectation of the coefficient times $q^2$ is at least its minimum over the grid; the variance term is nonnegative and vanishes exactly for deterministic $q$. Every such mean is attained by assigning a prescribed number of signs to the ranks of the uniforms. Choosing the smallest or largest squared grid value according to the sign of the coefficient proves all assertions. A deterministic batch mean of $\pm1$ forces every entry to be that sign. This theorem concerns independent \emph{views}, not merely independent companions sharing a focal key; Theorem~\ref{thm:ind} gives the latter exact identity.
+\end{proof}
+
+\section{Checks, significance, and limitations}
+The accompanying verifier independently enumerates finite pooled counts and assignments, checks the one-BN finite lookup signature, evaluates exact rational Prouhet rank probabilities, and verifies the binary gap, phase formula, and common-factor stability bound. The checks include 1,024 exhaustive rational pooled tables across four weights, 3,434 distinct one-BN signatures, 90 exact rational rank certificates, 480 two-BN forward constructions (maximum absolute error $2.1\times10^{-11}$ in float64), all 1,820 shuffled four-example batches from a 16-key world, and 9,768 rational phase checks. The Gaussian curve uses deterministic scalar quantile-midpoint codebooks as a concrete instance, not proof of optimality in high dimensions: at $B=4,096$, the scaled feasible penalty is $7.47\times10^{-6}$ compared with the asymptotic pointwise floor $1.05246$ for the scalar official-style grid. The pointwise limit constant is exactly $M-\norm{\tau}_{\mathcal H}^2$, not $M$. 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.95\linewidth]{batch_checks.pdf}
+\caption{Left: Gaussian penalty scaled by batch size, comparing i.i.d. Gaussian codes and scalar deterministic quantile-midpoint codebooks under the official-style quadrature. Right: exact two-code minima and independent-view collapse threshold. Quantile curves are feasible upper bounds on batch optima, not estimated training outcomes.}
+\end{figure}
+
+The theorem on pooled types is a complete finite mathematical characterization but can be computationally exponential. This is not a claim to a polynomial algorithm, an identifiability result for arbitrary world dynamics, or a necessity/sufficiency theorem for the frozen backbone of any actual pretrained LeJEPA. The one-BN realization closes one expressive-class gap, and the two-BN topology can approximate the rank construction. Demonstrating accessibility at reference widths, in real mixed precision and under gradient descent, remains open. The independent-companion repair controls the additional batch-induced defect, not all previously identified JEPA blind spots. The construction of label partitions uses classical equal-power sums; the conditional correlation and empirical characteristic function tools are likewise classical. No claim is made to discovery of these tools, to surpassing Chen's broader work, or to historical impact on the scale of \emph{Perceptrons}. The central candidate increment is the exact pooled all-optima/decision boundary and the positive scaled i.i.d.--batch gap with an explicit aligned two-BN mechanism and a matched diagnostic. Independent proof and priority review remain necessary.
+
+\begin{thebibliography}{99}
+\bibitem{lejepa} R. Balestriero and Y. LeCun. LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics. \url{https://arxiv.org/abs/2511.08544}.
+\bibitem{code} Galilai Group. LeJEPA official minimal training implementation, inspected 26 Dec 2026. \url{https://github.com/galilai-group/lejepa/blob/main/MINIMAL.md}.
+\bibitem{chen} T. Chen. Why JEPA and LeJEPA Can Fail at Every Global Optimum. \url{https://arxiv.org/abs/2612.26987}. See especially Sect. 9 on the scope of pointwise encoding and pooled BN, and the follow-up \url{https://github.com/jsmy-CTH/predictive-representations}.
+\bibitem{moco} K. He et al. Momentum Contrast for Unsupervised Visual Representation Learning. \url{https://arxiv.org/abs/1911.05722}.
+\bibitem{byol} P. Richemond et al. BYOL Works Even Without Batch Statistics. \url{https://arxiv.org/abs/2010.10241}.
+\bibitem{sg} R. Zhao et al. Shared Gaussianization: What Gaussian Regularizers Certify About Contrastive Learning, and What They Miss. \url{https://arxiv.org/abs/2610.10299}.
+\bibitem{oob} K. Almpanakis and A. Kreshuk. Dataset-Level Regularization for Joint-Embedding Self-Supervised Learning. \url{https://arxiv.org/abs/2610.20158}.
+\bibitem{renorm} S. Ioffe. Batch Renormalization: Towards Reducing Minibatch Dependence in Batch-Normalized Models. \url{https://arxiv.org/abs/1702.03275}.
+\bibitem{psr} M. Littman, R. Sutton and S. Singh. Predictive Representations of State. \url{https://papers.nips.cc/paper_files/paper/2001/hash/1e4d36177d71bbb3558e43af9577d70e-Abstract.html}.
+\bibitem{bisim} N. Ferns, P. Panangaden and D. Precup. Metrics for Finite Markov Decision Processes. \url{https://arxiv.org/abs/1207.4114}.
+\end{thebibliography}
+\end{document}

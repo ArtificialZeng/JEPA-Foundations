@@ -1,0 +1,10 @@
+PASS partition spectrum: 1008 partition-frame checks; 360 pair constraints; max perturbation energy change 3.27e-12; maximum strict-vs-approach gap 0.0758849
+PASS rank-one exact example: inf=13/16, no attained minimum; collision loss=1
+PASS full permutation theorem: 69 partitions; max twirl error=9.99e-16
+PASS affine group capacity: 2100 random frame upper bounds for cyclic actions, optimal allocations match within 1.78e-15
+PASS transfer/controlled-signature checks: 294 random channels; pair identity error 2.05e-15; permutation calibration error 1.78e-15
+PASS policy criterion: triple incompatibility despite all pair overlaps, mandatory signature trace=9; 1000 posterior bounds
+PASS noisy-training Gaussian witness: at 256 strata risk 0.0837932, exact infimum 0.0825688 (quadrature)
+PASS finite noise: n=12, d=3; limiting cluster ceiling=0.333333; first simulated accuracy=0.332839 (Monte Carlo only)
+PASS Gaussian posterior integration: 27 settings; max 720/1080-order difference=0.002126 (not certified integration)
+ALL CHECKS PASSED

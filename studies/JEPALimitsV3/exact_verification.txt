@@ -1,0 +1,4 @@
+PASS exact positive rational rank-one transition, top eigenvalue 3/16, collision projection zero
+PASS exact group-twirl matrices: 9 finite partitions
+PASS exact triple incompatibility and signature trace 9
+ALL EXACT ALGEBRA CERTIFICATES PASSED (not a proof assistant)

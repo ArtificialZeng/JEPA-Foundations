@@ -1,0 +1,19 @@
+pooled exact alpha=1/32 tables=256 best=17/32 optimizers=32 one-BN best=17/32 Bayes bounds=[33/64,1]
+pooled exact alpha=1/4 tables=256 best=3/4 optimizers=128 one-BN best=3/4 Bayes bounds=[33/64,1]
+pooled exact alpha=1 tables=256 best=15/16 optimizers=32 one-BN best=15/16 Bayes bounds=[17/32,29/32]
+pooled exact alpha=4 tables=256 best=1 optimizers=32 one-BN best=1 Bayes bounds=[1/2,47/64]
+zero alignment assignments checked: 74
+one-BN distinct finite signatures: 3434
+common-factor stability random table pairs: 2000
+exact rational independent rank certificates: 90
+two-BN affine/ReLU forward constructions: 480 max abs error 2.0609292050721706e-11
+all finite shuffled batches enumerated: 1820 label-code counts: [[910, 910, 910, 910], [910, 910, 910, 910]]
+companion alignment B=2 exact loss=4/3 (1.33333333)
+companion alignment B=4 exact loss=36/35 (1.02857143)
+companion alignment B=8 exact loss=980/1287 (0.76146076)
+companion alignment B=16 exact loss=3680820/6678671 (0.55113061)
+binary phase mixture checks: 9768
+Gaussian upper bound / asymptotic pointwise floor: 1.0524641547991607
+quantile codebook scaled penalty B=4096: 7.467733336334012e-06
+binary constants a,b: 0.10282961596315954 1.0831761895553589
+All checks passed.
