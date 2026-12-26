@@ -1,0 +1,6 @@
+Poisson Charlier orthogonality / thinning eigenvalues / reversibility: 45 checks; max errors 2.220e-15, 8.404e-14, 1.978e-16
+Non-Gaussian Stein-kernel bounds, integration by parts and weighted Poincare: 534; maximum identity error 4.857e-16
+Finite-time relative entropy, Stein score and heat derivative: 108; maximum score 8.542e-10, heat 7.496e-07
+Poisson atomic versus Gaussian linear code: 108 checks; small-noise rate error 2.526e-15
+Atomic structural and good-space affine spectral bounds: 800 checks; max violation 0.000e+00
+PASS: numerical checks, not formal verification; NumPy 2.3.5 SciPy 1.17.0
